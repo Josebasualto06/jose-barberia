@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Admin - JB Barbería{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Configuración personal</span>
+        <h1>Admin</h1>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin.download_backup') }}">
+        <i class="bi bi-cloud-arrow-down"></i> Descargar backup (BD + fotos)
+    </a>
+</div>
+
+<section class="panel mb-4">
+    <h2>Tu link de reserva pública</h2>
+    <p class="panel-copy">Comparte este link en tu bio de Instagram o WhatsApp para que tus clientes agenden solos.</p>
+    <div class="input-group">
+        <input class="form-control" id="bookingLinkInput" value="{{ url_for('booking.reservar', _external=True) }}" readonly>
+        <button class="btn btn-outline-light" type="button" onclick="navigator.clipboard.writeText(document.getElementById('bookingLinkInput').value)">
+            <i class="bi bi-clipboard"></i> Copiar
+        </button>
+        <a class="btn btn-primary" href="{{ url_for('booking.reservar') }}" target="_blank"><i class="bi bi-box-arrow-up-right"></i> Ver</a>
+    </div>
+    {% if not config.whatsapp_numero %}
+        <div class="alert alert-warning mt-3 mb-0">Configura tu número de WhatsApp abajo para que las reservas te lleguen listas para confirmar.</div>
+    {% endif %}
+</section>
+
+<section class="dashboard-split">
+    <article class="panel">
+        <h2>Negocio y horarios</h2>
+        <form method="post" action="{{ url_for('admin.update_config') }}" class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Nombre del negocio</label>
+                <input class="form-control" name="nombre_negocio" value="{{ config.nombre_negocio }}" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Ciudad</label>
+                <input class="form-control" name="ciudad" value="{{ config.ciudad }}" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Moneda</label>
+                <input class="form-control" name="moneda" value="{{ config.moneda }}" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">WhatsApp para confirmar reservas</label>
+                <input class="form-control" name="whatsapp_numero" value="{{ config.whatsapp_numero }}" placeholder="56912345678 (sin +, sin espacios)">
+                <small class="text-muted">Código de país + número, sin espacios ni "+". Ej: 56912345678</small>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Usuario de Instagram (opcional)</label>
+                <input class="form-control" name="instagram_usuario" value="{{ config.instagram_usuario }}" placeholder="tu_barberia">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Semana inicio</label>
+                <input class="form-control" type="time" name="weekday_inicio" value="{{ user_config.horarios.weekday.inicio }}" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Semana fin</label>
+                <input class="form-control" type="time" name="weekday_fin" value="{{ user_config.horarios.weekday.fin }}" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Fin de semana inicio</label>
+                <input class="form-control" type="time" name="weekend_inicio" value="{{ user_config.horarios.weekend.inicio }}" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Fin de semana fin</label>
+                <input class="form-control" type="time" name="weekend_fin" value="{{ user_config.horarios.weekend.fin }}" required>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Días de trabajo</label>
+                <div class="weekday-picker">
+                    {% for idx, name in weekdays %}
+                        <label>
+                            <input type="checkbox" name="dias_trabajo" value="{{ idx }}" {{ 'checked' if idx in config.dias_trabajo }}>
+                            <span>{{ name[:3] }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="col-12">
+                <button class="btn btn-primary" type="submit"><i class="bi bi-save"></i> Guardar configuración</button>
+            </div>
+        </form>
+    </article>
+
+    <article class="panel">
+        <h2>Nuevo servicio</h2>
+        <form method="post" action="{{ url_for('admin.create_service') }}" class="row g-3">
+            <div class="col-12">
+                <label class="form-label">Nombre</label>
+                <input class="form-control" name="nombre" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Precio CLP</label>
+                <input class="form-control" name="precio" type="number" min="0" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Duración min</label>
+                <input class="form-control" name="duracion_min" type="number" min="15" value="60" required>
+            </div>
+            <div class="col-12">
+                <button class="btn btn-success" type="submit"><i class="bi bi-plus-lg"></i> Crear servicio</button>
+            </div>
+        </form>
+    </article>
+</section>
+
+<section class="panel mt-4">
+    <div class="panel-header">
+        <h2>Servicios</h2>
+        <span>{{ services|length }} configurados</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table app-table align-middle">
+            <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Precio</th>
+                <th>Duración</th>
+                <th>Activo</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for service in services %}
+                <tr>
+                    <form method="post" action="{{ url_for('admin.update_service', service_id=service.id) }}">
+                        <td><input class="form-control" name="nombre" value="{{ service.nombre }}"></td>
+                        <td><input class="form-control" name="precio" type="number" min="0" value="{{ service.precio }}"></td>
+                        <td><input class="form-control" name="duracion_min" type="number" min="15" value="{{ service.duracion_min }}"></td>
+                        <td>
+                            <label class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" name="activo" {{ 'checked' if service.activo }}>
+                            </label>
+                        </td>
+                        <td class="text-end">
+                            <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-save"></i></button>
+                            <button class="btn btn-sm btn-outline-danger" type="submit" formaction="{{ url_for('admin.delete_service', service_id=service.id) }}" data-confirm="Eliminar o desactivar servicio?"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </form>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+

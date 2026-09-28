@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Configuración inicial{% endblock %}
+
+{% block auth_content %}
+<section class="login-card setup-card">
+    <div class="brand-mark large">JB</div>
+    <h1>Bienvenido</h1>
+    <p class="text-muted mb-4">Configura tu cuenta y tu negocio para empezar a usar la app.</p>
+
+    <form method="post" class="vstack gap-3">
+        <div>
+            <label class="form-label" for="nombre_negocio">Nombre del negocio</label>
+            <input class="form-control" id="nombre_negocio" name="nombre_negocio" placeholder="Ej: Barbería Central" required>
+        </div>
+        <div>
+            <label class="form-label" for="ciudad">Ciudad</label>
+            <input class="form-control" id="ciudad" name="ciudad" placeholder="Ej: Casablanca, Chile">
+        </div>
+        <hr class="my-1">
+        <div>
+            <label class="form-label" for="nombre">Tu nombre</label>
+            <input class="form-control" id="nombre" name="nombre" required>
+        </div>
+        <div>
+            <label class="form-label" for="username">Usuario para iniciar sesión</label>
+            <input class="form-control" id="username" name="username" autocomplete="username" required>
+        </div>
+        <div>
+            <label class="form-label" for="password">Contraseña</label>
+            <input class="form-control" id="password" name="password" type="password" autocomplete="new-password" minlength="6" required>
+        </div>
+        <div>
+            <label class="form-label" for="password_confirm">Confirmar contraseña</label>
+            <input class="form-control" id="password_confirm" name="password_confirm" type="password" autocomplete="new-password" minlength="6" required>
+        </div>
+        <button class="btn btn-primary w-100" type="submit">
+            <i class="bi bi-rocket-takeoff"></i> Crear mi cuenta
+        </button>
+    </form>
+</section>
+{% endblock %}

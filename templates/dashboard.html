@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - JB Barbería{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Analytics personal</span>
+        <h1>Dashboard Data Science</h1>
+    </div>
+    <div class="header-actions">
+        <button class="btn btn-outline-secondary" type="button" data-reset-layout title="Vuelve los gráficos a su orden y tamaño original"><i class="bi bi-arrow-counterclockwise"></i> Restablecer diseño</button>
+        <a class="btn btn-outline-light" href="{{ url_for('exports.export_month_appointments') }}"><i class="bi bi-filetype-csv"></i> CSV</a>
+        <a class="btn btn-primary" href="{{ url_for('exports.export_monthly_report') }}"><i class="bi bi-filetype-pdf"></i> PDF</a>
+    </div>
+</div>
+
+<section class="metric-grid">
+    <article class="metric-card">
+        <span>Cortes esta semana</span>
+        <strong>{{ kpis.cuts_week }}</strong>
+        <small class="{{ 'positive' if kpis.cuts_week_delta >= 0 else 'negative' }}">{{ kpis.cuts_week_delta }}% vs semana anterior</small>
+    </article>
+    <article class="metric-card">
+        <span>Ingresos semana</span>
+        <strong>${{ "{:,.0f}".format(kpis.income_week).replace(",", ".") }}</strong>
+        <small class="{{ 'positive' if kpis.income_week_delta >= 0 else 'negative' }}">{{ kpis.income_week_delta }}% vs semana anterior</small>
+    </article>
+    <article class="metric-card">
+        <span>Promedio por corte</span>
+        <strong>${{ "{:,.0f}".format(kpis.avg_income).replace(",", ".") }}</strong>
+    </article>
+    <article class="metric-card">
+        <span>Cliente top</span>
+        <strong>{{ kpis.top_client }}</strong>
+        <small>{{ kpis.top_client_visits }} visitas</small>
+    </article>
+    <article class="metric-card">
+        <span>Servicio del mes</span>
+        <strong>{{ kpis.service_month }}</strong>
+    </article>
+    <article class="metric-card">
+        <span>Tasa no-show</span>
+        <strong>{{ kpis.no_show_rate }}%</strong>
+        <small>últimos 90 días</small>
+    </article>
+</section>
+
+<section class="chart-grid layout-grid">
+    <article class="panel wide" data-panel-id="dailyIncome">
+        <h2><i class="bi bi-grip-vertical panel-drag-handle" draggable="true"></i> Ingresos diarios · últimos 30 días</h2>
+        <div class="chart-wrap"><canvas id="dailyIncomeChart"></canvas></div>
+    </article>
+    <article class="panel" data-panel-id="serviceDistribution">
+        <h2><i class="bi bi-grip-vertical panel-drag-handle" draggable="true"></i> Distribución de servicios</h2>
+        <div class="chart-wrap"><canvas id="serviceDistributionChart"></canvas></div>
+    </article>
+    <article class="panel" data-panel-id="cutsWeekday">
+        <h2><i class="bi bi-grip-vertical panel-drag-handle" draggable="true"></i> Cortes por día</h2>
+        <div class="chart-wrap"><canvas id="cutsWeekdayChart"></canvas></div>
+    </article>
+    <article class="panel" data-panel-id="topClients">
+        <h2><i class="bi bi-grip-vertical panel-drag-handle" draggable="true"></i> Top 5 clientes</h2>
+        <div class="chart-wrap"><canvas id="topClientsChart"></canvas></div>
+    </article>
+    <article class="panel wide" data-panel-id="monthlyIncome">
+        <h2><i class="bi bi-grip-vertical panel-drag-handle" draggable="true"></i> Evolución mensual ingresos</h2>
+        <div class="chart-wrap"><canvas id="monthlyIncomeChart"></canvas></div>
+    </article>
+</section>
+
+<section class="panel mt-4">
+    <div class="panel-header">
+        <h2>Heatmap de ocupación</h2>
+        <span>últimos 90 días</span>
+    </div>
+    <div id="occupancyHeatmap" class="heatmap"></div>
+</section>
+
+<section class="dashboard-split mt-4 layout-grid">
+    <article class="panel" data-panel-id="retention">
+        <h2><i class="bi bi-grip-vertical panel-drag-handle" draggable="true"></i> Retención de clientes</h2>
+        <div class="chart-wrap"><canvas id="newClientsChart"></canvas></div>
+        <div class="chart-wrap mt-4"><canvas id="retentionChart"></canvas></div>
+    </article>
+    <article class="panel" data-panel-id="lostClients">
+        <div class="panel-header">
+            <h2><i class="bi bi-grip-vertical panel-drag-handle" draggable="true"></i> Clientes perdidos</h2>
+            <span>+30 días sin volver</span>
+        </div>
+        <div class="lost-list">
+            {% for client in lost_clients %}
+                <a href="{{ url_for('clients.client_detail', client_id=client.id) }}">
+                    <strong>{{ client.nombre }}</strong>
+                    <span>{{ client.ultima_visita.strftime("%d/%m/%Y") if client.ultima_visita else "Sin visita" }}</span>
+                </a>
+            {% else %}
+                <p class="text-muted mb-0">No hay clientes en riesgo por recencia.</p>
+            {% endfor %}
+        </div>
+    </article>
+</section>
+
+<section class="dashboard-split mt-4 layout-grid">
+    <article class="panel" data-panel-id="weeklyIncome">
+        <h2><i class="bi bi-grip-vertical panel-drag-handle" draggable="true"></i> Ingreso semanal · últimas 8 semanas</h2>
+        <div class="chart-wrap"><canvas id="weeklyIncomeChart"></canvas></div>
+    </article>
+    <article class="panel insight-panel" data-panel-id="revenueInsights">
+        <h2><i class="bi bi-grip-vertical panel-drag-handle" draggable="true"></i> Análisis de ingresos</h2>
+        <div class="insight-row"><span>Proyección mensual</span><strong>${{ "{:,.0f}".format(revenue_insights.projected_month).replace(",", ".") }}</strong></div>
+        <div class="insight-row"><span>Día más rentable</span><strong>{{ revenue_insights.best_weekday }}</strong></div>
+        <div class="insight-row"><span>Hora pico</span><strong>{{ revenue_insights.peak_hour }}</strong></div>
+    </article>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    window.dashboardData = {{ chart_data|tojson }};
+    window.heatmapData = {{ heatmap|tojson }};
+    window.addEventListener("DOMContentLoaded", () => window.JBCharts?.renderDashboard());
+</script>
+{% endblock %}
+

@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Agenda semanal - JB Barbería{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">{{ week_start.strftime("%d/%m") }} - {{ week_end.strftime("%d/%m/%Y") }}</span>
+        <h1>Agenda semanal</h1>
+    </div>
+    <div class="header-actions">
+        <a class="btn btn-outline-light" href="{{ url_for('agenda.agenda', week=previous_week.isoformat()) }}"><i class="bi bi-chevron-left"></i></a>
+        <a class="btn btn-outline-light" href="{{ url_for('agenda.agenda') }}">Actual</a>
+        <a class="btn btn-outline-light" href="{{ url_for('agenda.agenda', week=next_week.isoformat()) }}"><i class="bi bi-chevron-right"></i></a>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createAppointmentModal"><i class="bi bi-plus-lg"></i> Cita</button>
+    </div>
+</div>
+
+<section class="schedule-wrap">
+    <div class="schedule-grid" style="--day-count: 7;">
+        <div class="schedule-corner">Hora</div>
+        {% for day in days %}
+            <div class="schedule-head">
+                <span>{{ weekday_names[day.weekday()] }}</span>
+                <strong>{{ day.strftime("%d/%m") }}</strong>
+            </div>
+        {% endfor %}
+
+        {% for hour in hours %}
+            <div class="schedule-hour">{{ hour }}</div>
+            {% for day in days %}
+                {% set day_key = day.isoformat() %}
+                {% set appointment = by_slot.get(day_key, {}).get(hour) %}
+                {% if hour not in day_hours[day_key] %}
+                    <div class="schedule-cell unavailable"></div>
+                {% elif appointment %}
+                    <div class="schedule-cell occupied status-{{ appointment.estado }}">
+                        <button class="slot-card" data-bs-toggle="modal" data-bs-target="#editAppointment{{ appointment.id }}">
+                            <span class="slot-client">{{ appointment.client.nombre }}</span>
+                            <span class="slot-service">{{ appointment.service.nombre }}</span>
+                            <span class="status-badge">{{ appointment.estado }}</span>
+                        </button>
+                    </div>
+                {% else %}
+                    <div class="schedule-cell">
+                        <button class="empty-slot" data-bs-toggle="modal" data-bs-target="#createAppointmentModal" data-date="{{ day_key }}" data-hour="{{ hour }}">
+                            <i class="bi bi-plus"></i>
+                        </button>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        {% endfor %}
+    </div>
+</section>
+
+{% include "_appointment_create_modal.html" %}
+
+{% for appointment in appointments %}
+<div class="modal fade" id="editAppointment{{ appointment.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" action="{{ url_for('agenda.update_appointment', appointment_id=appointment.id) }}">
+                <div class="modal-header">
+                    <h2 class="modal-title">Editar cita</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Cliente</label>
+                            <select class="form-select" name="client_id" required>
+                                {% for client in clients %}
+                                    <option value="{{ client.id }}" {{ 'selected' if client.id == appointment.client_id }}>{{ client.nombre }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Servicio</label>
+                            <select class="form-select service-select" name="service_id" required>
+                                {% for service in services %}
+                                    <option value="{{ service.id }}" data-price="{{ service.precio }}" {{ 'selected' if service.id == appointment.service_id }}>{{ service.nombre }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Fecha</label>
+                            <input class="form-control" type="date" name="fecha" value="{{ appointment.fecha.isoformat() }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Hora</label>
+                            <input class="form-control" type="time" name="hora_inicio" value="{{ appointment.hora_inicio }}" step="3600" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Estado</label>
+                            <select class="form-select" name="estado">
+                                {% for status in status_choices %}
+                                    <option value="{{ status }}" {{ 'selected' if status == appointment.estado }}>{{ status }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Precio cobrado</label>
+                            <input class="form-control price-input" name="precio_cobrado" type="number" min="0" value="{{ appointment.precio_mostrado }}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Notas</label>
+                            <textarea class="form-control" name="notas" rows="3">{{ appointment.notas or "" }}</textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-outline-danger" type="submit" formaction="{{ url_for('agenda.delete_appointment', appointment_id=appointment.id) }}" data-confirm="Eliminar esta cita?">
+                            <i class="bi bi-trash"></i> Eliminar
+                        </button>
+                        {% if appointment.client.telefono %}
+                            {% set msg_confirm = "Hola " ~ appointment.client.nombre ~ "! Tu hora en " ~ business_config.nombre_negocio ~ " quedó confirmada: " ~ appointment.service.nombre ~ " el " ~ appointment.fecha.strftime("%d/%m/%Y") ~ " a las " ~ appointment.hora_inicio ~ ". ¡Te esperamos!" %}
+                            {% set msg_remind = "Hola " ~ appointment.client.nombre ~ "! Te recordamos tu hora en " ~ business_config.nombre_negocio ~ ": " ~ appointment.service.nombre ~ " el " ~ appointment.fecha.strftime("%d/%m/%Y") ~ " a las " ~ appointment.hora_inicio ~ ". ¿Nos confirmas? 🙌" %}
+                            <a class="btn btn-outline-success" href="{{ whatsapp_link(appointment.client.telefono, msg_confirm) }}" target="_blank" rel="noopener" title="Enviar confirmación por WhatsApp">
+                                <i class="bi bi-whatsapp"></i>
+                            </a>
+                            <a class="btn btn-outline-secondary" href="{{ whatsapp_link(appointment.client.telefono, msg_remind) }}" target="_blank" rel="noopener" title="Enviar recordatorio por WhatsApp">
+                                <i class="bi bi-bell"></i>
+                            </a>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cerrar</button>
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-save"></i> Guardar</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
+

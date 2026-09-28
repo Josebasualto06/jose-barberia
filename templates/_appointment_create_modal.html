@@ -1,0 +1,75 @@
+<div class="modal fade" id="createAppointmentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" action="{{ url_for('agenda.create_appointment') }}">
+                <div class="modal-header">
+                    <h2 class="modal-title">Nueva cita</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Cliente existente</label>
+                            <select class="form-select" name="client_id">
+                                <option value="">Crear cliente rápido</option>
+                                {% for client in clients %}
+                                    <option value="{{ client.id }}">{{ client.nombre }}{% if client.telefono %} · {{ client.telefono }}{% endif %}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Servicio</label>
+                            <select class="form-select service-select" name="service_id" required>
+                                {% for service in services %}
+                                    <option value="{{ service.id }}" data-price="{{ service.precio }}">{{ service.nombre }} · ${{ "{:,.0f}".format(service.precio).replace(",", ".") }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Nombre cliente nuevo</label>
+                            <input class="form-control" name="client_nombre" placeholder="Solo si no existe">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">WhatsApp</label>
+                            <input class="form-control" name="client_telefono" placeholder="+569...">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Fecha</label>
+                            <input class="form-control" id="appointmentDateInput" type="date" name="fecha" value="{{ today.isoformat() if today is defined else week_start.isoformat() }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Hora</label>
+                            <select class="form-select" id="appointmentHourSelect" name="hora_inicio" required>
+                                {% for hour in hours %}
+                                    <option value="{{ hour }}">{{ hour }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Estado</label>
+                            <select class="form-select" name="estado">
+                                <option value="pendiente">pendiente</option>
+                                <option value="completada">completada</option>
+                                <option value="cancelada">cancelada</option>
+                                <option value="no-show">no-show</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Precio cobrado</label>
+                            <input class="form-control price-input" name="precio_cobrado" type="number" min="0">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Notas</label>
+                            <textarea class="form-control" name="notas" rows="3" placeholder="Ej: quiere degradado alto"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cerrar</button>
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-calendar-plus"></i> Crear cita</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
