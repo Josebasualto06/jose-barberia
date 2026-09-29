@@ -1,15 +1,16 @@
+import "server-only";
+
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
+import type { Database } from "./database.types";
+
 /**
- * Cliente con service_role: se salta RLS por completo.
- * Uso exclusivo en Route Handlers, Server Actions de confianza, Cron Jobs
- * y el pipeline de Python (variable equivalente ahi). JAMAS importar este
- * archivo desde un componente que pueda ejecutarse en el browser: Next.js
- * fallaria el build si SUPABASE_SERVICE_ROLE_KEY llegara a un bundle de
- * cliente porque la variable no tiene el prefijo NEXT_PUBLIC_.
+ * Cliente con service_role: se salta RLS por completo. Solo para Route
+ * Handlers, Server Actions de confianza y Cron. `server-only` hace fallar el
+ * build si algún Client Component llega a importar este archivo.
  */
 export function createAdminClient() {
-  return createSupabaseClient(
+  return createSupabaseClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
     {

@@ -242,6 +242,12 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# Confirmación con token_hash (no PKCE): funciona aunque el correo se abra en
+# otro dispositivo. Replicar este template en el dashboard de producción.
+[auth.email.template.confirmation]
+subject = "Confirma tu cuenta de JB Barbería"
+content_path = "./supabase/templates/confirmation.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

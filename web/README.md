@@ -61,10 +61,34 @@ supabase/               → (se agrega en la Fase 1) migraciones SQL versionadas
 
 - `npm run dev` — servidor de desarrollo.
 - `npm run build` — build de producción.
-- `npm run lint` — ESLint.
+- `npm run lint` / `npm run typecheck` — ESLint y TypeScript estricto.
+- `npm test` — tests unitarios y de base de datos. Los de BD corren la
+  migración real sobre **PGlite** (Postgres en WebAssembly) con un shim de
+  Supabase (`tests/db/supabase-shim.sql`): no requieren Docker ni red.
+- `npm run db:verify` — verificación end-to-end contra un Supabase real
+  (dos cuentas, acceso cruzado, anon, 10 reservas simultáneas). Necesita
+  `.env.local` con las tres claves; contra un proyecto remoto exige `--yes`:
+  `npm run db:verify -- --yes`.
+- `npm run db:types` — regenera `database.types.ts` desde el Supabase local.
+
+## Base de datos
+
+Migraciones en `../supabase/migrations` (raíz del repo: el esquema es el
+contrato compartido entre esta app y el job de Data Science).
+
+- Local: `npx supabase start` y luego `npx supabase db reset` para aplicar migraciones.
+- Cloud: `npx supabase link --project-ref <ref>` y `npx supabase db push`.
+- En producción, replicar en el dashboard lo que `config.toml` define para
+  local: contraseña 8+ con dígitos, confirmación de email, template
+  `supabase/templates/confirmation.html` y `Site URL`.
+- **Registros abiertos**: cualquiera puede crear una cuenta (queda aislada
+  por RLS, sin acceso a datos de otros). Si la instalación es solo para un
+  barbero, desactiva "Allow new users to sign up" en Supabase tras crear la
+  cuenta: bloquearlo solo en la app no sirve, porque la anon key es pública
+  y permite llamar a Auth directamente.
 
 ## Estado
 
-Fase 0 completada: scaffold, TypeScript estricto, Tailwind, shadcn/ui y
-clientes de Supabase separados por contexto (browser/server/admin). Las
-migraciones SQL, RLS y Auth llegan en la Fase 1.
+- Fase 0: scaffold, TypeScript estricto, Tailwind, shadcn/ui, clientes Supabase.
+- Fase 1: esquema con RLS y exclusion constraints, auth (registro, login,
+  confirmación de email, logout), `proxy.ts` con refresco de sesión.
