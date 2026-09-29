@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:verify": "node --env-file=.env.local scripts/verify-rls.mts",
-    "db:types": "supabase gen types typescript --local --workdir .. > src/lib/supabase/database.types.ts"
+    "db:push": "node scripts/db.mts push",
+    "db:types": "node scripts/db.mts types"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
@@ -38,6 +39,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.6",
+    "supabase": "^2.118.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.0.2"
