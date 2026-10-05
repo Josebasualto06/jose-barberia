@@ -7,6 +7,11 @@ import { safeNextPath } from "@/lib/safe-redirect";
 import { createClient } from "@/lib/supabase/server";
 import { type ActionResult, loginSchema, signupSchema } from "@/lib/validation/auth";
 
+// Solo metadatos del error de Supabase: nunca registrar el input (contraseñas, emails).
+function logAuthError(action: string, error: { code?: string; status?: number; message: string }) {
+  console.error(`[auth:${action}] code=${error.code ?? "?"} status=${error.status ?? "?"} message=${error.message}`);
+}
+
 function invalid(error: z.ZodError): ActionResult {
   return {
     ok: false,
@@ -23,6 +28,7 @@ export async function login(input: unknown, next?: string): Promise<ActionResult
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
 
   if (error) {
+    logAuthError("login", error);
     // Mensaje genérico: no revelar si el correo existe.
     if (error.code === "email_not_confirmed") {
       return { ok: false, error: "Confirma tu correo antes de ingresar (revisa tu bandeja de entrada)." };
@@ -53,6 +59,7 @@ export async function signup(input: unknown): Promise<ActionResult> {
   });
 
   if (error) {
+    logAuthError("signup", error);
     if (error.code === "weak_password") {
       return { ok: false, error: "La contraseña es muy débil o aparece en filtraciones conocidas." };
     }

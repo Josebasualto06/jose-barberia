@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:verify": "node --env-file=.env.local scripts/verify-rls.mts",
+    "create-owner": "node --env-file=.env.local scripts/create-owner.mts",
     "db:push": "node scripts/db.mts push",
     "db:types": "node scripts/db.mts types"
   },
