@@ -1,5 +1,7 @@
 # Contexto del proyecto — JB Barbería
 
+> **HISTÓRICO.** Describe la app Flask legada tal como estaba el 2026-09-28, antes de la reescritura en Next.js + Supabase. Para el estado actual y las reglas de trabajo, ver [CONTEXTO_IA.md](CONTEXTO_IA.md).
+
 > Documento de referencia técnica y de producto. Generado a partir de una lectura completa del código el 2026-09-28. Úsalo como punto de partida para decidir en qué invertir tiempo a continuación.
 
 ## 1. Qué es

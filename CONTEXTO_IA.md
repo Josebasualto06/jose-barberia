@@ -1,0 +1,162 @@
+# Contexto para IA — JB Barbería
+
+> Lee esto antes de tocar código. Estado al 2026-10-05. Si algo aquí contradice
+> al código o a `git log`, manda el código; actualiza este archivo.
+
+## Qué es
+
+App web para **un solo barbero** (José, Chile): agenda citas, gestiona clientes, recibe
+reservas online desde un link público y ve estadísticas/ML de **su propio** negocio.
+**No es un SaaS multi-barbero.** Reemplaza a una app Flask local que sigue en la raíz del
+repo como referencia (sus datos son de prueba, no reales).
+
+Interlocutor: José. Responder **en español**, explicando cada paso y el porqué (estilo CTO).
+
+## Estructura del repo
+
+```
+jose_barberia/                 ← repo git propio (NO el repo padre "New project/")
+├── supabase/                  ← esquema = contrato compartido entre web/ y data-science/
+│   ├── config.toml            ← config local endurecida (auth, storage 5 MiB)
+│   ├── migrations/            ← SQL versionado; hoy: 20260929000000_init.sql
+│   └── templates/confirmation.html  ← email con token_hash
+├── web/                       ← app Next.js (todo el código nuevo vive aquí)
+│   ├── src/app/(auth)/        ← login, signup, actions.ts (Server Actions)
+│   ├── src/app/app/           ← área protegida (/app)
+│   ├── src/app/auth/confirm/  ← route handler de confirmación de email
+│   ├── src/lib/supabase/      ← client.ts | server.ts | admin.ts | proxy.ts | database.types.ts
+│   ├── src/lib/validation/    ← esquemas zod compartidos cliente/servidor
+│   ├── src/proxy.ts           ← Next 16: reemplaza a middleware.ts
+│   ├── scripts/               ← db.mts (push/types), verify-rls.mts (e2e)
+│   └── tests/                 ← db/ (PGlite + shim Supabase), unit/
+├── app.py, routes/, models.py, ml/, templates/, static/   ← Flask LEGADO, no modificar
+├── CONTEXTO_PROYECTO.md       ← análisis del Flask legado (histórico)
+└── data-science/, scripts/migrate_sqlite/   ← aún no existen (Fases 6 y 9)
+```
+
+## Stack y versiones (verificadas)
+
+- Next.js **16.3** (App Router, Turbopack), React 19, TypeScript `strict`, Tailwind v4.
+- shadcn/ui preset `base-nova` → componentes sobre **Base UI** (`@base-ui/react`), no Radix.
+  `Button` no tiene `asChild`; para links usar `buttonVariants()` sobre `<Link>`.
+- Supabase: `@supabase/supabase-js` 2.117, `@supabase/ssr` 0.12, CLI 2.118 (devDependency).
+- zod **4** (`z.email()`, `z.flattenError()`), react-hook-form 7 + `@hookform/resolvers` 5.
+- Vitest 5 + PGlite 0.5 para tests. Node 24, npm 11.
+- Pendiente: Recharts (Fase 7), Python 3.11+ con pandas/scikit-learn/statsmodels (Fase 9).
+
+### Next.js 16 — diferencias que rompen código de tutoriales
+- `middleware.ts` → **`src/proxy.ts`** con `export function proxy()`; runtime Node.js.
+- `cookies()`, `headers()`, `params`, `searchParams` son **async** (`await`).
+- Tipos globales `PageProps<"/ruta">` / `LayoutProps<...>`: requieren `next typegen`
+  (el script `typecheck` ya lo corre).
+- Docs de la versión instalada: `web/node_modules/next/dist/docs/`. Consultarlas antes de usar APIs de Next.
+
+## Comandos (desde `web/`)
+
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo (localhost:3000) |
+| `npm test` | 46 tests: RLS/constraints en PGlite + unitarios. Sin Docker ni red |
+| `npm run typecheck` / `npm run lint` / `npm run build` | Validación; deben quedar en verde antes de commitear |
+| `npm run db:push -- --dry-run` | Muestra migraciones pendientes contra Supabase Cloud |
+| `npm run db:push` | Aplica migraciones (usa `SUPABASE_DB_URL`, redacta la contraseña) |
+| `npm run db:types` | Regenera `database.types.ts` desde la BD real |
+| `npm run db:verify -- --yes` | E2E contra Supabase real: 2 cuentas, acceso cruzado, anon, 10 reservas simultáneas |
+
+## Base de datos — invariantes que NO se deben romper
+
+- **Instantes en `timestamptz` (UTC)**; se convierten a la zona del barbero al mostrar.
+  Zonas permitidas: `America/Santiago`, `America/Punta_Arenas`, `Pacific/Easter`.
+- **Montos CLP en `integer`** (sin decimales).
+- **`weekday`: 0 = domingo … 6 = sábado** (como `extract(dow)` y `Date.getDay()`).
+  El Flask usaba 0 = lunes: convertir al migrar.
+- **Toda tabla lleva `barber_id`** + `unique (id, barber_id)`; las tablas hijas usan
+  **FKs compuestas `(x_id, barber_id)`**, porque las FKs no pasan por RLS.
+- **Sin traslapes**: exclusion constraint en `appointments` (intervalo `[)`, solo estados
+  `pendiente/confirmada/completada`) y en `business_hours`. Al crear una cita, insertar y
+  **capturar el error `23P01`**; nunca confiar solo en una verificación previa.
+- **`ends_at` y `cancelled_at` los fija el trigger** `appointments_before_write`
+  (duración del servicio + `buffer_minutes`). Lo que envíe la app se ignora.
+- Estados de cita: `pendiente | confirmada | completada | cancelada | no_show` (guion bajo).
+- Teléfonos: `phone_e164` (`^\+[1-9][0-9]{7,14}$`), único por barbero.
+- Consentimientos separados: `privacy_accepted_at` (requisito para reservar) ≠
+  `marketing_consent` + `marketing_consent_at` (opcional). Ley 19.628.
+- Tablas `ml_*` y `reminder_log`: el barbero solo **lee**; escribe `service_role`
+  (job de Python / cron). En `ml_insights` solo puede cambiar `dismissed`.
+
+### Seguridad / RLS
+- RLS activo en **todas** las tablas (`(select auth.uid())` en las políticas).
+- `anon` **sin ningún privilegio**. Lo público (reserva, link de cita) pasa por
+  Server Actions/Route Handlers que validan slug o `public_token` y usan `admin.ts`.
+- Se revocó `EXECUTE` de todas las funciones de `public` (Supabase expone funciones como RPC).
+  **Toda función nueva necesita `grant execute` explícito** si la usa `authenticated`.
+- `TRUNCATE` revocado (RLS no lo cubre).
+- **Tabla nueva ⇒** habilitar RLS + políticas + grants mínimos. El test
+  "todas las tablas de public tienen RLS activo" falla si se olvida.
+
+### Cambiar el esquema
+1. Crear una **migración nueva** en `supabase/migrations/` (timestamp posterior). Nunca editar una ya aplicada.
+2. Agregar tests en `web/tests/db/schema.test.ts`; correr `npm test`.
+3. `npm run db:push`, luego `npm run db:types`.
+
+## Reglas de código
+
+- **`service_role` / `admin.ts` solo en servidor** (tiene `import "server-only"`). Nunca con prefijo `NEXT_PUBLIC_`.
+- En el servidor verificar la sesión con **`getClaims()`**; **nunca `getSession()`** (no verifica el JWT).
+- El `proxy` solo hace redirecciones de UX; la autorización real es RLS. Las páginas protegidas verifican igual.
+- Server Actions: **revalidar siempre con zod** (son endpoints públicos), devolver `ActionResult`
+  (`src/lib/validation/auth.ts`) y no revelar si un email existe.
+- Redirecciones con `?next=`: pasar siempre por `safeNextPath()` (anti open-redirect).
+- Prohibido `any` explícito (ESLint en error); si es inevitable, `eslint-disable` con motivo.
+- Server Components + Server Actions; evitar estado global en cliente.
+- UI y mensajes en español de Chile (`lang="es-CL"`); moneda `$12.000`.
+- Sin comentarios obvios; comentar solo el porqué no evidente.
+
+## Entorno — trampas conocidas
+
+- **Git "dubious ownership"** en esta carpeta: usar
+  `git -c "safe.directory=C:/Users/basua/OneDrive/Documentos/New project/jose_barberia" <cmd>`.
+  **No** modificar la config global de git.
+- El repo padre `New project/` contiene otros proyectos: **nunca commitear ahí**.
+- **No hay Docker** → no hay `supabase start`. Se usa **Supabase Cloud** (región São Paulo).
+- Secretos solo en `web/.env.local` (ignorado por git). **No pedir ni pegar** la secret key
+  ni `SUPABASE_DB_URL` en el chat; los scripts los leen del archivo.
+- npm 11 bloquea `postinstall` no aprobados (`npm install-scripts ls`).
+- Al probar la app con `next start`, detener el proceso al terminar.
+
+## Proceso de trabajo
+
+- Una fase a la vez. Al cerrar cada fase entregar: (a) resumen, (b) cómo probarlo,
+  (c) 2-3 decisiones clave en ≤5 líneas, (d) qué podría salir mal. **Esperar confirmación** de José.
+- Commits pequeños y descriptivos en español, sin mezclar fases; terminar con la línea
+  `Co-Authored-By` que corresponda. No hacer push sin pedirlo.
+- Demostrar en vez de afirmar: tests, mutation testing manual, `curl` contra el servidor.
+
+## Estado de las fases
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 0 | Scaffold Next.js + TS + Tailwind + shadcn + clientes Supabase | ✅ |
+| 1 | Esquema + RLS + exclusion constraints + auth + tests + verificación e2e | ✅ (falta correr contra Supabase real) |
+| 2 | Configuración del negocio (horarios, bloqueos, slug, buffer) y CRUD de servicios | ⏳ siguiente |
+| 3 | Clientes: E.164, foto en Storage (tipo real y tamaño), favoritos | — |
+| 4 | Agenda diaria/semanal, CRUD de citas, horas libres (incluye test de cambio de horario de Chile) | — |
+| 5 | `/reservar/[slug]`: Turnstile, consentimiento, rate limiting, link por `public_token` | — |
+| 6 | Migración desde SQLite (`scripts/migrate_sqlite`, dry-run, idempotente, fusiona duplicados) | — |
+| 7 | Dashboard con métricas en SQL (GROUP BY) + Recharts | — |
+| 8 | Recordatorios WhatsApp 24 h / 2 h con Vercel Cron, idempotentes | — |
+| 9 | Data Science en `data-science/` (baselines, split temporal, `ml_runs.promoted`) | — |
+| 10 | Deploy en Vercel, RLS en prod, backups, monitoreo | — |
+
+### Pendientes inmediatos (antes de la Fase 2)
+1. José crea el proyecto en supabase.com y llena `web/.env.local`.
+2. Configurar Auth en el panel: Site URL, redirect `/auth/confirm`, template de confirmación,
+   contraseña 8+ con dígitos.
+3. `db:push --dry-run` → `db:push` → `db:types` → `db:verify -- --yes`.
+4. José se registra en `/signup`; luego **desactivar registros** en Supabase.
+5. Fase 2: eliminar la página `/signup` y su link (un solo barbero).
+
+### Decisiones abiertas
+- Plan Supabase: el gratuito se pausa tras 7 días sin uso y no tiene backups diarios →
+  evaluar Pro antes de producción.
+- Correos de Auth en producción necesitan SMTP propio (el de Supabase tiene un límite muy bajo).
