@@ -1,335 +1,722 @@
-// Escrito a mano siguiendo el formato de `supabase gen types typescript` para
-// la migración 20260929000000_init.sql. Regenerar con `npm run db:types` en
-// cuanto haya una base de datos Supabase disponible (sobrescribe este archivo).
-
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
-
-export type AppointmentStatus = "pendiente" | "confirmada" | "completada" | "cancelada" | "no_show";
-export type AppointmentSource = "manual" | "public";
-export type ChileTimezone = "America/Santiago" | "America/Punta_Arenas" | "Pacific/Easter";
 
 export type Database = {
   public: {
     Tables: {
-      barbers: {
+      appointments: {
         Row: {
-          id: string;
-          full_name: string;
-          business_name: string;
-          slug: string;
-          city: string;
-          timezone: ChileTimezone;
-          currency: string;
-          whatsapp_phone: string | null;
-          instagram: string | null;
-          slot_step_minutes: number;
-          buffer_minutes: number;
-          min_notice_hours: number;
-          max_advance_days: number;
-          cancellation_notice_hours: number;
+          barber_id: string;
+          cancelled_at: string | null;
+          client_id: string;
           created_at: string;
+          ends_at: string;
+          id: string;
+          notes: string | null;
+          price_charged: number | null;
+          public_token: string;
+          service_id: string;
+          source: string;
+          starts_at: string;
+          status: string;
           updated_at: string;
         };
-        Insert: never;
+        Insert: {
+          barber_id: string;
+          cancelled_at?: string | null;
+          client_id: string;
+          created_at?: string;
+          ends_at: string;
+          id?: string;
+          notes?: string | null;
+          price_charged?: number | null;
+          public_token?: string;
+          service_id: string;
+          source?: string;
+          starts_at: string;
+          status?: string;
+          updated_at?: string;
+        };
         Update: {
-          full_name?: string;
-          business_name?: string;
-          slug?: string;
-          city?: string;
-          timezone?: ChileTimezone;
-          currency?: string;
-          whatsapp_phone?: string | null;
-          instagram?: string | null;
-          slot_step_minutes?: number;
+          barber_id?: string;
+          cancelled_at?: string | null;
+          client_id?: string;
+          created_at?: string;
+          ends_at?: string;
+          id?: string;
+          notes?: string | null;
+          price_charged?: number | null;
+          public_token?: string;
+          service_id?: string;
+          source?: string;
+          starts_at?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "appointments_barber_id_fkey";
+            columns: ["barber_id"];
+            isOneToOne: false;
+            referencedRelation: "barbers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "appointments_client_id_barber_id_fkey";
+            columns: ["client_id", "barber_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id", "barber_id"];
+          },
+          {
+            foreignKeyName: "appointments_service_id_barber_id_fkey";
+            columns: ["service_id", "barber_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id", "barber_id"];
+          },
+        ];
+      };
+      barbers: {
+        Row: {
+          buffer_minutes: number;
+          business_name: string;
+          cancellation_notice_hours: number;
+          city: string;
+          created_at: string;
+          currency: string;
+          full_name: string;
+          id: string;
+          instagram: string | null;
+          max_advance_days: number;
+          min_notice_hours: number;
+          slot_step_minutes: number;
+          slug: string;
+          timezone: string;
+          updated_at: string;
+          whatsapp_phone: string | null;
+        };
+        Insert: {
           buffer_minutes?: number;
-          min_notice_hours?: number;
-          max_advance_days?: number;
+          business_name?: string;
           cancellation_notice_hours?: number;
+          city?: string;
+          created_at?: string;
+          currency?: string;
+          full_name?: string;
+          id: string;
+          instagram?: string | null;
+          max_advance_days?: number;
+          min_notice_hours?: number;
+          slot_step_minutes?: number;
+          slug: string;
+          timezone?: string;
+          updated_at?: string;
+          whatsapp_phone?: string | null;
+        };
+        Update: {
+          buffer_minutes?: number;
+          business_name?: string;
+          cancellation_notice_hours?: number;
+          city?: string;
+          created_at?: string;
+          currency?: string;
+          full_name?: string;
+          id?: string;
+          instagram?: string | null;
+          max_advance_days?: number;
+          min_notice_hours?: number;
+          slot_step_minutes?: number;
+          slug?: string;
+          timezone?: string;
+          updated_at?: string;
+          whatsapp_phone?: string | null;
         };
         Relationships: [];
       };
       business_hours: {
         Row: {
-          id: string;
           barber_id: string;
-          weekday: number;
-          opens: string;
           closes: string;
+          id: string;
+          opens: string;
+          weekday: number;
         };
         Insert: {
-          id?: string;
           barber_id: string;
-          weekday: number;
-          opens: string;
           closes: string;
+          id?: string;
+          opens: string;
+          weekday: number;
         };
         Update: {
-          weekday?: number;
-          opens?: string;
+          barber_id?: string;
           closes?: string;
-        };
-        Relationships: [];
-      };
-      time_blocks: {
-        Row: {
-          id: string;
-          barber_id: string;
-          starts_at: string;
-          ends_at: string;
-          reason: string | null;
-          created_at: string;
-        };
-        Insert: {
           id?: string;
-          barber_id: string;
-          starts_at: string;
-          ends_at: string;
-          reason?: string | null;
+          opens?: string;
+          weekday?: number;
         };
-        Update: {
-          starts_at?: string;
-          ends_at?: string;
-          reason?: string | null;
-        };
-        Relationships: [];
-      };
-      services: {
-        Row: {
-          id: string;
-          barber_id: string;
-          name: string;
-          price: number;
-          duration_minutes: number;
-          active: boolean;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          barber_id: string;
-          name: string;
-          price: number;
-          duration_minutes: number;
-          active?: boolean;
-        };
-        Update: {
-          name?: string;
-          price?: number;
-          duration_minutes?: number;
-          active?: boolean;
-        };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "business_hours_barber_id_fkey";
+            columns: ["barber_id"];
+            isOneToOne: false;
+            referencedRelation: "barbers";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       clients: {
         Row: {
-          id: string;
           barber_id: string;
+          created_at: string;
           full_name: string;
-          phone_e164: string;
-          notes: string | null;
-          photo_path: string | null;
+          id: string;
           is_favorite: boolean;
-          privacy_accepted_at: string | null;
           marketing_consent: boolean;
           marketing_consent_at: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          barber_id: string;
-          full_name: string;
-          phone_e164: string;
-          notes?: string | null;
-          photo_path?: string | null;
-          is_favorite?: boolean;
-          privacy_accepted_at?: string | null;
-          marketing_consent?: boolean;
-          marketing_consent_at?: string | null;
-        };
-        Update: {
-          full_name?: string;
-          phone_e164?: string;
-          notes?: string | null;
-          photo_path?: string | null;
-          is_favorite?: boolean;
-          privacy_accepted_at?: string | null;
-          marketing_consent?: boolean;
-          marketing_consent_at?: string | null;
-        };
-        Relationships: [];
-      };
-      appointments: {
-        Row: {
-          id: string;
-          barber_id: string;
-          client_id: string;
-          service_id: string;
-          starts_at: string;
-          ends_at: string;
-          status: AppointmentStatus;
-          price_charged: number | null;
-          source: AppointmentSource;
           notes: string | null;
-          public_token: string;
-          cancelled_at: string | null;
-          created_at: string;
+          phone_e164: string;
+          photo_path: string | null;
+          privacy_accepted_at: string | null;
           updated_at: string;
         };
-        // ends_at y cancelled_at los fija el trigger appointments_before_write.
         Insert: {
-          id?: string;
           barber_id: string;
-          client_id: string;
-          service_id: string;
-          starts_at: string;
-          ends_at: string;
-          status?: AppointmentStatus;
-          price_charged?: number | null;
-          source?: AppointmentSource;
+          created_at?: string;
+          full_name: string;
+          id?: string;
+          is_favorite?: boolean;
+          marketing_consent?: boolean;
+          marketing_consent_at?: string | null;
           notes?: string | null;
+          phone_e164: string;
+          photo_path?: string | null;
+          privacy_accepted_at?: string | null;
+          updated_at?: string;
         };
         Update: {
-          client_id?: string;
-          service_id?: string;
-          starts_at?: string;
-          status?: AppointmentStatus;
-          price_charged?: number | null;
-          notes?: string | null;
-          public_token?: string;
-        };
-        Relationships: [];
-      };
-      reminder_log: {
-        Row: {
-          id: string;
-          barber_id: string;
-          appointment_id: string;
-          kind: "24h" | "2h";
-          channel: "whatsapp" | "sms" | "email";
-          status: "pending" | "sent" | "failed" | "skipped";
-          provider_message_id: string | null;
-          error: string | null;
-          attempts: number;
-          sent_at: string | null;
-          created_at: string;
-        };
-        Insert: {
+          barber_id?: string;
+          created_at?: string;
+          full_name?: string;
           id?: string;
-          barber_id: string;
-          appointment_id: string;
-          kind: "24h" | "2h";
-          channel?: "whatsapp" | "sms" | "email";
-          status?: "pending" | "sent" | "failed" | "skipped";
-          provider_message_id?: string | null;
-          error?: string | null;
-          attempts?: number;
-          sent_at?: string | null;
+          is_favorite?: boolean;
+          marketing_consent?: boolean;
+          marketing_consent_at?: string | null;
+          notes?: string | null;
+          phone_e164?: string;
+          photo_path?: string | null;
+          privacy_accepted_at?: string | null;
+          updated_at?: string;
         };
-        Update: {
-          status?: "pending" | "sent" | "failed" | "skipped";
-          provider_message_id?: string | null;
-          error?: string | null;
-          attempts?: number;
-          sent_at?: string | null;
-        };
-        Relationships: [];
-      };
-      ml_runs: {
-        Row: {
-          id: string;
-          barber_id: string;
-          model_name: string;
-          version: string;
-          trained_at: string;
-          n_samples: number;
-          metrics: Json;
-          baseline_metrics: Json;
-          promoted: boolean;
-        };
-        Insert: never;
-        Update: never;
-        Relationships: [];
-      };
-      ml_demand_forecast: {
-        Row: {
-          run_id: string;
-          barber_id: string;
-          date: string;
-          hour: number;
-          predicted_bookings: number;
-          lower: number;
-          upper: number;
-        };
-        Insert: never;
-        Update: never;
-        Relationships: [];
-      };
-      ml_client_segments: {
-        Row: {
-          run_id: string;
-          client_id: string;
-          barber_id: string;
-          segment: string;
-          rfm: Json;
-        };
-        Insert: never;
-        Update: never;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "clients_barber_id_fkey";
+            columns: ["barber_id"];
+            isOneToOne: false;
+            referencedRelation: "barbers";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       ml_client_risk: {
         Row: {
-          run_id: string;
-          client_id: string;
           barber_id: string;
+          churn_risk: number;
+          client_id: string;
           days_since_last: number;
           expected_interval_days: number | null;
-          churn_risk: number;
-        };
-        Insert: never;
-        Update: never;
-        Relationships: [];
-      };
-      ml_noshow_scores: {
-        Row: {
           run_id: string;
-          appointment_id: string;
-          barber_id: string;
-          probability: number;
         };
-        Insert: never;
-        Update: never;
-        Relationships: [];
+        Insert: {
+          barber_id: string;
+          churn_risk: number;
+          client_id: string;
+          days_since_last: number;
+          expected_interval_days?: number | null;
+          run_id: string;
+        };
+        Update: {
+          barber_id?: string;
+          churn_risk?: number;
+          client_id?: string;
+          days_since_last?: number;
+          expected_interval_days?: number | null;
+          run_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ml_client_risk_client_id_barber_id_fkey";
+            columns: ["client_id", "barber_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id", "barber_id"];
+          },
+          {
+            foreignKeyName: "ml_client_risk_run_id_barber_id_fkey";
+            columns: ["run_id", "barber_id"];
+            isOneToOne: false;
+            referencedRelation: "ml_runs";
+            referencedColumns: ["id", "barber_id"];
+          },
+        ];
+      };
+      ml_client_segments: {
+        Row: {
+          barber_id: string;
+          client_id: string;
+          rfm: NonNullable<Json>;
+          run_id: string;
+          segment: string;
+        };
+        Insert: {
+          barber_id: string;
+          client_id: string;
+          rfm?: NonNullable<Json>;
+          run_id: string;
+          segment: string;
+        };
+        Update: {
+          barber_id?: string;
+          client_id?: string;
+          rfm?: NonNullable<Json>;
+          run_id?: string;
+          segment?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ml_client_segments_client_id_barber_id_fkey";
+            columns: ["client_id", "barber_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id", "barber_id"];
+          },
+          {
+            foreignKeyName: "ml_client_segments_run_id_barber_id_fkey";
+            columns: ["run_id", "barber_id"];
+            isOneToOne: false;
+            referencedRelation: "ml_runs";
+            referencedColumns: ["id", "barber_id"];
+          },
+        ];
+      };
+      ml_demand_forecast: {
+        Row: {
+          barber_id: string;
+          date: string;
+          hour: number;
+          lower: number;
+          predicted_bookings: number;
+          run_id: string;
+          upper: number;
+        };
+        Insert: {
+          barber_id: string;
+          date: string;
+          hour: number;
+          lower: number;
+          predicted_bookings: number;
+          run_id: string;
+          upper: number;
+        };
+        Update: {
+          barber_id?: string;
+          date?: string;
+          hour?: number;
+          lower?: number;
+          predicted_bookings?: number;
+          run_id?: string;
+          upper?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ml_demand_forecast_run_id_barber_id_fkey";
+            columns: ["run_id", "barber_id"];
+            isOneToOne: false;
+            referencedRelation: "ml_runs";
+            referencedColumns: ["id", "barber_id"];
+          },
+        ];
       };
       ml_insights: {
         Row: {
-          id: string;
           barber_id: string;
-          run_id: string | null;
+          confidence: number;
+          created_at: string;
+          dismissed: boolean;
+          evidence: NonNullable<Json>;
+          id: string;
           kind: string;
           message: string;
-          evidence: Json;
           n_samples: number;
+          run_id: string | null;
+        };
+        Insert: {
+          barber_id: string;
           confidence: number;
-          dismissed: boolean;
-          created_at: string;
-        };
-        Insert: never;
-        Update: {
+          created_at?: string;
           dismissed?: boolean;
+          evidence?: NonNullable<Json>;
+          id?: string;
+          kind: string;
+          message: string;
+          n_samples: number;
+          run_id?: string | null;
         };
-        Relationships: [];
+        Update: {
+          barber_id?: string;
+          confidence?: number;
+          created_at?: string;
+          dismissed?: boolean;
+          evidence?: NonNullable<Json>;
+          id?: string;
+          kind?: string;
+          message?: string;
+          n_samples?: number;
+          run_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ml_insights_barber_id_fkey";
+            columns: ["barber_id"];
+            isOneToOne: false;
+            referencedRelation: "barbers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ml_insights_run_id_fkey";
+            columns: ["run_id"];
+            isOneToOne: false;
+            referencedRelation: "ml_runs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ml_noshow_scores: {
+        Row: {
+          appointment_id: string;
+          barber_id: string;
+          probability: number;
+          run_id: string;
+        };
+        Insert: {
+          appointment_id: string;
+          barber_id: string;
+          probability: number;
+          run_id: string;
+        };
+        Update: {
+          appointment_id?: string;
+          barber_id?: string;
+          probability?: number;
+          run_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ml_noshow_scores_appointment_id_barber_id_fkey";
+            columns: ["appointment_id", "barber_id"];
+            isOneToOne: false;
+            referencedRelation: "appointments";
+            referencedColumns: ["id", "barber_id"];
+          },
+          {
+            foreignKeyName: "ml_noshow_scores_run_id_barber_id_fkey";
+            columns: ["run_id", "barber_id"];
+            isOneToOne: false;
+            referencedRelation: "ml_runs";
+            referencedColumns: ["id", "barber_id"];
+          },
+        ];
+      };
+      ml_runs: {
+        Row: {
+          barber_id: string;
+          baseline_metrics: NonNullable<Json>;
+          id: string;
+          metrics: NonNullable<Json>;
+          model_name: string;
+          n_samples: number;
+          promoted: boolean;
+          trained_at: string;
+          version: string;
+        };
+        Insert: {
+          barber_id: string;
+          baseline_metrics?: NonNullable<Json>;
+          id?: string;
+          metrics?: NonNullable<Json>;
+          model_name: string;
+          n_samples: number;
+          promoted?: boolean;
+          trained_at?: string;
+          version: string;
+        };
+        Update: {
+          barber_id?: string;
+          baseline_metrics?: NonNullable<Json>;
+          id?: string;
+          metrics?: NonNullable<Json>;
+          model_name?: string;
+          n_samples?: number;
+          promoted?: boolean;
+          trained_at?: string;
+          version?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ml_runs_barber_id_fkey";
+            columns: ["barber_id"];
+            isOneToOne: false;
+            referencedRelation: "barbers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      reminder_log: {
+        Row: {
+          appointment_id: string;
+          attempts: number;
+          barber_id: string;
+          channel: string;
+          created_at: string;
+          error: string | null;
+          id: string;
+          kind: string;
+          provider_message_id: string | null;
+          sent_at: string | null;
+          status: string;
+        };
+        Insert: {
+          appointment_id: string;
+          attempts?: number;
+          barber_id: string;
+          channel?: string;
+          created_at?: string;
+          error?: string | null;
+          id?: string;
+          kind: string;
+          provider_message_id?: string | null;
+          sent_at?: string | null;
+          status?: string;
+        };
+        Update: {
+          appointment_id?: string;
+          attempts?: number;
+          barber_id?: string;
+          channel?: string;
+          created_at?: string;
+          error?: string | null;
+          id?: string;
+          kind?: string;
+          provider_message_id?: string | null;
+          sent_at?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reminder_log_appointment_id_barber_id_fkey";
+            columns: ["appointment_id", "barber_id"];
+            isOneToOne: false;
+            referencedRelation: "appointments";
+            referencedColumns: ["id", "barber_id"];
+          },
+        ];
+      };
+      services: {
+        Row: {
+          active: boolean;
+          barber_id: string;
+          created_at: string;
+          duration_minutes: number;
+          id: string;
+          name: string;
+          price: number;
+          updated_at: string;
+        };
+        Insert: {
+          active?: boolean;
+          barber_id: string;
+          created_at?: string;
+          duration_minutes: number;
+          id?: string;
+          name: string;
+          price: number;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          barber_id?: string;
+          created_at?: string;
+          duration_minutes?: number;
+          id?: string;
+          name?: string;
+          price?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "services_barber_id_fkey";
+            columns: ["barber_id"];
+            isOneToOne: false;
+            referencedRelation: "barbers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      time_blocks: {
+        Row: {
+          barber_id: string;
+          created_at: string;
+          ends_at: string;
+          id: string;
+          reason: string | null;
+          starts_at: string;
+        };
+        Insert: {
+          barber_id: string;
+          created_at?: string;
+          ends_at: string;
+          id?: string;
+          reason?: string | null;
+          starts_at: string;
+        };
+        Update: {
+          barber_id?: string;
+          created_at?: string;
+          ends_at?: string;
+          id?: string;
+          reason?: string | null;
+          starts_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "time_blocks_barber_id_fkey";
+            columns: ["barber_id"];
+            isOneToOne: false;
+            referencedRelation: "barbers";
+            referencedColumns: ["id"];
+          },
+        ];
       };
     };
-    Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
-    Enums: { [_ in never]: never };
-    CompositeTypes: { [_ in never]: never };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      time_subtype_diff: { Args: { x: string; y: string }; Returns: number };
+      timemultirange: { Args: Record<PropertyKey, never>; Returns: unknown };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
   };
 };
 
-type PublicTables = Database["public"]["Tables"];
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-export type Tables<T extends keyof PublicTables> = PublicTables[T]["Row"];
-export type TablesInsert<T extends keyof PublicTables> = PublicTables[T]["Insert"];
-export type TablesUpdate<T extends keyof PublicTables> = PublicTables[T]["Update"];
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const;

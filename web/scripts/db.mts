@@ -58,6 +58,12 @@ switch (command) {
   case "types": {
     const types = supabase(["gen", "types", "typescript", "--db-url", dbUrl, "--schema", "public"]);
     writeFileSync(TYPES_FILE, types);
+    const prettier = path.join(WEB_DIR, "node_modules", "prettier", "bin", "prettier.cjs");
+    const formatted = spawnSync(process.execPath, [prettier, "--write", "--print-width", "100", TYPES_FILE], {
+      cwd: WEB_DIR,
+      stdio: "inherit",
+    });
+    if (formatted.status !== 0) process.exit(formatted.status ?? 1);
     console.log(`Tipos regenerados en ${path.relative(WEB_DIR, TYPES_FILE)}`);
     break;
   }
