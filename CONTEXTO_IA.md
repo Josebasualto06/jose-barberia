@@ -137,7 +137,7 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 | Fase | Contenido | Estado |
 |---|---|---|
 | 0 | Scaffold Next.js + TS + Tailwind + shadcn + clientes Supabase | ✅ |
-| 1 | Esquema + RLS + exclusion constraints + auth + tests + verificación e2e | ✅ (falta correr contra Supabase real) |
+| 1 | Esquema + RLS + exclusion constraints + auth + tests + verificación e2e | ✅ aplicado en Supabase (sa-east-1), `db:verify` 10/10 |
 | 2 | Configuración del negocio (horarios, bloqueos, slug, buffer) y CRUD de servicios | ⏳ siguiente |
 | 3 | Clientes: E.164, foto en Storage (tipo real y tamaño), favoritos | — |
 | 4 | Agenda diaria/semanal, CRUD de citas, horas libres (incluye test de cambio de horario de Chile) | — |
@@ -149,12 +149,16 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 | 10 | Deploy en Vercel, RLS en prod, backups, monitoreo | — |
 
 ### Pendientes inmediatos (antes de la Fase 2)
-1. José crea el proyecto en supabase.com y llena `web/.env.local`.
-2. Configurar Auth en el panel: Site URL, redirect `/auth/confirm`, template de confirmación,
-   contraseña 8+ con dígitos.
-3. `db:push --dry-run` → `db:push` → `db:types` → `db:verify -- --yes`.
-4. José se registra en `/signup`; luego **desactivar registros** en Supabase.
-5. Fase 2: eliminar la página `/signup` y su link (un solo barbero).
+- ✅ Proyecto Supabase en **São Paulo (sa-east-1)**; `.env.local` completo; Auth configurado en el panel.
+- ✅ Migración aplicada, tipos regenerados desde la BD real, `db:verify` 10/10.
+1. José se registra en `/signup` (el SMTP por defecto de Supabase solo entrega a correos del
+   equipo del proyecto y ~2/hora: usar el mismo email de la cuenta de Supabase).
+2. Luego **desactivar registros** en Supabase.
+3. Fase 2: eliminar la página `/signup` y su link (un solo barbero).
+
+### Deuda técnica menor
+- `time_subtype_diff` y `timemultirange` aparecen en `Functions` de la API: moverlas (con el tipo
+  `timerange`) a un esquema privado en una migración futura.
 
 ### Decisiones abiertas
 - Plan Supabase: el gratuito se pausa tras 7 días sin uso y no tiene backups diarios →
