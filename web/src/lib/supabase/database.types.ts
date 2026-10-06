@@ -602,6 +602,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      set_business_hours: { Args: { p_hours: Json }; Returns: undefined };
       time_subtype_diff: { Args: { x: string; y: string }; Returns: number };
       timemultirange: { Args: Record<PropertyKey, never>; Returns: unknown };
     };
