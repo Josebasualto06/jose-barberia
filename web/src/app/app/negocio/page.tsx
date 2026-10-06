@@ -12,7 +12,7 @@ export default async function BusinessPage() {
 
   return (
     <>
-      <PageHeader title="Negocio" description="Datos públicos, tu link de reservas y reglas de agenda." />
+      <PageHeader back={{ href: "/app/ajustes", label: "Ajustes" }} title="Negocio" description="Datos públicos, tu link de reservas y reglas de agenda." />
       <BusinessForm
         siteUrl={process.env.NEXT_PUBLIC_SITE_URL ?? ""}
         defaultValues={{

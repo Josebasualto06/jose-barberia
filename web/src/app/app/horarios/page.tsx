@@ -25,6 +25,7 @@ export default async function HoursPage() {
   return (
     <>
       <PageHeader
+        back={{ href: "/app/ajustes", label: "Ajustes" }}
         title="Horarios de atención"
         description="Puedes tener varios bloques por día, por ejemplo una pausa para almorzar."
       />

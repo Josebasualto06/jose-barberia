@@ -21,7 +21,7 @@ export default async function ServicesPage() {
 
   return (
     <>
-      <PageHeader title="Servicios" description="Lo que ofreces, cuánto cuesta y cuánto dura." />
+      <PageHeader back={{ href: "/app/ajustes", label: "Ajustes" }} title="Servicios" description="Lo que ofreces, cuánto cuesta y cuánto dura." />
       <div className="flex flex-col gap-4">
         <Card>
           <CardHeader>

@@ -36,6 +36,7 @@ export default async function TimeBlocksPage() {
   return (
     <>
       <PageHeader
+        back={{ href: "/app/ajustes", label: "Ajustes" }}
         title="Bloqueos"
         description="Vacaciones, trámites o días libres: en esos rangos no se podrá reservar."
       />
