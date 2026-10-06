@@ -1,0 +1,13 @@
+{
+  "name": "jose-barberia",
+  "private": true,
+  "description": "Atajos desde la raíz: la app Next.js vive en web/.",
+  "scripts": {
+    "dev": "npm --prefix web run dev",
+    "build": "npm --prefix web run build",
+    "test": "npm --prefix web run test",
+    "lint": "npm --prefix web run lint",
+    "typecheck": "npm --prefix web run typecheck",
+    "create-owner": "npm --prefix web run create-owner"
+  }
+}
