@@ -151,10 +151,14 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 ### Pendientes inmediatos (antes de la Fase 2)
 - ✅ Proyecto Supabase en **São Paulo (sa-east-1)**; `.env.local` completo; Auth configurado en el panel.
 - ✅ Migración aplicada, tipos regenerados desde la BD real, `db:verify` 10/10.
-1. José se registra en `/signup` (el SMTP por defecto de Supabase solo entrega a correos del
-   equipo del proyecto y ~2/hora: usar el mismo email de la cuenta de Supabase).
-2. Luego **desactivar registros** en Supabase.
-3. Fase 2: eliminar la página `/signup` y su link (un solo barbero).
+- ✅ Cuenta de José creada con `npm run create-owner` (admin API, ya confirmada). El registro
+  por `/signup` falló: el SMTP por defecto de Supabase devolvió 500 "Error sending confirmation email".
+1. **Desactivar registros** en Supabase (Allow new users to sign up = off).
+2. Fase 2: eliminar la página `/signup` y su link (un solo barbero).
+3. Antes de producción: SMTP propio (p. ej. Resend) para recuperar contraseña; revisar Logs → Auth.
+
+Nota: en desarrollo Next registra los argumentos de Server Actions; está desactivado con
+`logging.serverFunctions: false` en `next.config.ts`. No reactivarlo (filtra contraseñas/PII).
 
 ### Deuda técnica menor
 - `time_subtype_diff` y `timemultirange` aparecen en `Functions` de la API: moverlas (con el tipo
