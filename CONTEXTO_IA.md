@@ -109,7 +109,17 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 - Redirecciones con `?next=`: pasar siempre por `safeNextPath()` (anti open-redirect).
 - Prohibido `any` explícito (ESLint en error); si es inevitable, `eslint-disable` con motivo.
 - Server Components + Server Actions; evitar estado global en cliente.
-- UI y mensajes en español de Chile (`lang="es-CL"`); moneda `$12.000`.
+- UI y mensajes en español de Chile (`lang="es-CL"`); moneda `$12.000` (`formatCLP`).
+- Panel (`/app/*`): toda página y Server Action empieza con `requireBarber()` / `getBarber()`
+  (`src/lib/auth/require-barber.ts`). Acciones devuelven `ActionResult` (`src/lib/action-result.ts`);
+  los formularios lo muestran con `handleActionResult()` (`src/lib/forms.ts`).
+- Ante restricciones de la BD (unique, FK, exclusion): **intentar y reaccionar al código**
+  (`23505`, `23503`, `23P01`), no "verificar y después escribir".
+- Fechas/horas: conversión hora local ↔ UTC solo con `src/lib/time.ts` y la zona del barbero
+  guardada en la BD (nunca la del navegador). Teléfonos: `normalizePhone()` (`src/lib/phone.ts`).
+- Móvil primero: inputs nativos (`type="date|time"`, `NativeSelect`), alto `h-10`, barra inferior.
+- Al enviar formularios con transformaciones zod, mandar al servidor los valores crudos (`getValues()`):
+  el servidor valida y normaliza de nuevo.
 - Sin comentarios obvios; comentar solo el porqué no evidente.
 
 ## Entorno — trampas conocidas
@@ -138,7 +148,7 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 |---|---|---|
 | 0 | Scaffold Next.js + TS + Tailwind + shadcn + clientes Supabase | ✅ |
 | 1 | Esquema + RLS + exclusion constraints + auth + tests + verificación e2e | ✅ aplicado en Supabase (sa-east-1), `db:verify` 10/10 |
-| 2 | Configuración del negocio (horarios, bloqueos, slug, buffer) y CRUD de servicios | ⏳ siguiente |
+| 2 | Configuración del negocio (horarios, bloqueos, slug, buffer) y CRUD de servicios | ✅ smoke test 15/15 en Supabase real; espera revisión de José |
 | 3 | Clientes: E.164, foto en Storage (tipo real y tamaño), favoritos | — |
 | 4 | Agenda diaria/semanal, CRUD de citas, horas libres (incluye test de cambio de horario de Chile) | — |
 | 5 | `/reservar/[slug]`: Turnstile, consentimiento, rate limiting, link por `public_token` | — |
@@ -153,9 +163,9 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 - ✅ Migración aplicada, tipos regenerados desde la BD real, `db:verify` 10/10.
 - ✅ Cuenta de José creada con `npm run create-owner` (admin API, ya confirmada). El registro
   por `/signup` falló: el SMTP por defecto de Supabase devolvió 500 "Error sending confirmation email".
-1. **Desactivar registros** en Supabase (Allow new users to sign up = off).
-2. Fase 2: eliminar la página `/signup` y su link (un solo barbero).
-3. Antes de producción: SMTP propio (p. ej. Resend) para recuperar contraseña; revisar Logs → Auth.
+- ✅ Registros desactivados en Supabase (`disable_signup: true`) y `/signup` eliminado de la app.
+1. Antes de producción: SMTP propio (p. ej. Resend) para recuperar contraseña; revisar Logs → Auth.
+2. Fase 4: al crear un bloqueo, avisar si se cruza con citas existentes.
 
 Nota: en desarrollo Next registra los argumentos de Server Actions; está desactivado con
 `logging.serverFunctions: false` en `next.config.ts`. No reactivarlo (filtra contraseñas/PII).
