@@ -120,6 +120,11 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 - Móvil primero: inputs nativos (`type="date|time"`, `NativeSelect`), alto `h-10`, barra inferior.
 - Al enviar formularios con transformaciones zod, mandar al servidor los valores crudos (`getValues()`):
   el servidor valida y normaliza de nuevo.
+- Fotos de clientes: bucket privado `client-photos`, ruta `<barber_id>/<client_id>/<uuid>.<ext>`;
+  validar tipo real con `detectImageType()` (bytes) y mostrar con `signedPhotoUrls()` (1 h).
+  Nunca URLs públicas ni `next/image` optimizado para fotos privadas (`unoptimized`).
+- Búsquedas en `.or()` de PostgREST: siempre pasar el texto por `sanitizeSearch()`.
+- Navegación del panel: Inicio, Clientes, Ajustes (hub). Agregar la Agenda en la Fase 4.
 - Sin comentarios obvios; comentar solo el porqué no evidente.
 
 ## Entorno — trampas conocidas
@@ -148,8 +153,8 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 |---|---|---|
 | 0 | Scaffold Next.js + TS + Tailwind + shadcn + clientes Supabase | ✅ |
 | 1 | Esquema + RLS + exclusion constraints + auth + tests + verificación e2e | ✅ aplicado en Supabase (sa-east-1), `db:verify` 10/10 |
-| 2 | Configuración del negocio (horarios, bloqueos, slug, buffer) y CRUD de servicios | ✅ smoke test 15/15 en Supabase real; espera revisión de José |
-| 3 | Clientes: E.164, foto en Storage (tipo real y tamaño), favoritos | — |
+| 2 | Configuración del negocio (horarios, bloqueos, slug, buffer) y CRUD de servicios | ✅ aprobada por José |
+| 3 | Clientes: E.164, foto en Storage (tipo real y tamaño), favoritos | ✅ smoke test 18/18 en Supabase real; espera revisión de José |
 | 4 | Agenda diaria/semanal, CRUD de citas, horas libres (incluye test de cambio de horario de Chile) | — |
 | 5 | `/reservar/[slug]`: Turnstile, consentimiento, rate limiting, link por `public_token` | — |
 | 6 | Migración desde SQLite (`scripts/migrate_sqlite`, dry-run, idempotente, fusiona duplicados) | — |
@@ -166,6 +171,9 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 - ✅ Registros desactivados en Supabase (`disable_signup: true`) y `/signup` eliminado de la app.
 1. Antes de producción: SMTP propio (p. ej. Resend) para recuperar contraseña; revisar Logs → Auth.
 2. Fase 4: al crear un bloqueo, avisar si se cruza con citas existentes.
+3. Clientes con citas no se pueden borrar (FK). Si se pide derecho de supresión (Ley 19.628),
+   implementar anonimización (nombre/teléfono/notas/foto) conservando las citas para estadísticas.
+4. Borrar la cuenta de un barbero no borra sus fotos en Storage (no hay FK): limpiar por carpeta.
 
 Nota: en desarrollo Next registra los argumentos de Server Actions; está desactivado con
 `logging.serverFunctions: false` en `next.config.ts`. No reactivarlo (filtra contraseñas/PII).
