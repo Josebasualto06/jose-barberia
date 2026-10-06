@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Ingresar · JB Barbería" };
 
 const ERROR_MESSAGES: Record<string, string> = {
-  confirmacion: "El enlace de confirmación no es válido o ya expiró. Intenta ingresar o regístrate de nuevo.",
+  confirmacion: "El enlace de confirmación no es válido o ya expiró. Intenta ingresar de nuevo.",
 };
 
 export default async function LoginPage(props: PageProps<"/login">) {
@@ -31,12 +30,6 @@ export default async function LoginPage(props: PageProps<"/login">) {
         )}
         <LoginForm next={nextPath} />
       </CardContent>
-      <CardFooter className="justify-center text-sm text-muted-foreground">
-        ¿No tienes cuenta?&nbsp;
-        <Link href="/signup" className="font-medium text-foreground underline underline-offset-4">
-          Crear cuenta
-        </Link>
-      </CardFooter>
     </Card>
   );
 }

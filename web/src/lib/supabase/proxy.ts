@@ -6,7 +6,7 @@ import { safeNextPath } from "@/lib/safe-redirect";
 import type { Database } from "./database.types";
 
 const PROTECTED_PREFIXES = ["/app"];
-const AUTH_PAGES = ["/login", "/signup"];
+const AUTH_PAGES = ["/login"];
 
 function isProtected(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

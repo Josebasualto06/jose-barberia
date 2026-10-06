@@ -40,7 +40,3 @@ export const signupSchema = z
 
 export type LoginInput = z.input<typeof loginSchema>;
 export type SignupInput = z.input<typeof signupSchema>;
-
-export type ActionResult =
-  | { ok: true; message?: string }
-  | { ok: false; error: string; fieldErrors?: Partial<Record<string, string[]>> };

@@ -1,56 +1,73 @@
+import { CheckCircle2Icon, CircleIcon } from "lucide-react";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { createClient } from "@/lib/supabase/server";
+import { getBarber, requireBarber } from "@/lib/auth/require-barber";
 
-import { logout } from "../(auth)/actions";
+export const metadata: Metadata = { title: "Inicio · JB Barbería" };
 
-export const metadata: Metadata = { title: "Panel · JB Barbería" };
+const PROVISIONAL_SLUG = /^barberia-[0-9a-f]{12}$/;
 
 export default async function AppHomePage() {
-  const supabase = await createClient();
+  const { supabase } = await requireBarber();
+  const barber = await getBarber();
 
-  // Defensa en profundidad: el proxy ya redirige, pero cada página verifica.
-  const { data: auth } = await supabase.auth.getClaims();
-  if (!auth?.claims.sub) redirect("/login?next=/app");
+  const [services, hours] = await Promise.all([
+    supabase.from("services").select("id", { count: "exact", head: true }).eq("active", true),
+    supabase.from("business_hours").select("id", { count: "exact", head: true }),
+  ]);
 
-  // Sin filtro por id: RLS garantiza que solo vuelve la fila del barbero logueado.
-  const { data: barber, error } = await supabase
-    .from("barbers")
-    .select("full_name, business_name, slug")
-    .single();
-
-  if (error || !barber) {
-    throw new Error("No se encontró el perfil del barbero para esta cuenta.");
-  }
+  const steps = [
+    { done: (services.count ?? 0) > 0, label: "Crea al menos un servicio activo", href: "/app/servicios" },
+    { done: (hours.count ?? 0) > 0, label: "Define tus horarios de atención", href: "/app/horarios" },
+    { done: !PROVISIONAL_SLUG.test(barber.slug), label: "Personaliza tu link de reservas", href: "/app/negocio" },
+    { done: Boolean(barber.whatsapp_phone), label: "Agrega tu WhatsApp", href: "/app/negocio" },
+  ];
+  const pending = steps.filter((step) => !step.done).length;
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-10">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p className="text-sm text-muted-foreground">{barber.business_name || "Tu barbería"}</p>
-          <h1 className="text-2xl font-semibold">Hola, {barber.full_name || "barbero"}</h1>
-        </div>
-        <form action={logout}>
-          <Button type="submit" variant="outline">
-            Cerrar sesión
-          </Button>
-        </form>
+    <div className="flex flex-col gap-6">
+      <div>
+        <p className="text-sm text-muted-foreground">Hola,</p>
+        <h1 className="text-2xl font-semibold tracking-tight">{barber.full_name || "barbero"}</h1>
       </div>
+
       <Card>
         <CardHeader>
-          <CardTitle>Cuenta lista</CardTitle>
+          <CardTitle>{pending === 0 ? "Todo listo" : "Configura tu barbería"}</CardTitle>
           <CardDescription>
-            Tu link público provisional es <code className="font-mono">/reservar/{barber.slug}</code>. Podrás
-            personalizarlo en la configuración del negocio (Fase 2).
+            {pending === 0
+              ? "Tu negocio está configurado. La agenda y las reservas online llegan en las próximas fases."
+              : `Te ${pending === 1 ? "falta 1 paso" : `faltan ${pending} pasos`} para poder recibir reservas.`}
           </CardDescription>
         </CardHeader>
-        <CardContent className="text-sm text-muted-foreground">
-          Agenda, clientes y servicios llegan en las próximas fases.
+        <CardContent>
+          <ul className="flex flex-col divide-y">
+            {steps.map((step) => (
+              <li key={step.label}>
+                <Link href={step.href} className="flex items-center gap-3 py-3 text-sm hover:underline">
+                  {step.done ? (
+                    <CheckCircle2Icon className="size-5 shrink-0 text-emerald-600" aria-label="Listo" />
+                  ) : (
+                    <CircleIcon className="size-5 shrink-0 text-muted-foreground" aria-label="Pendiente" />
+                  )}
+                  <span className={step.done ? "text-muted-foreground line-through" : ""}>{step.label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </CardContent>
       </Card>
-    </main>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Tu link de reservas</CardTitle>
+          <CardDescription>
+            <code className="font-mono text-foreground">/reservar/{barber.slug}</code> — se activa en la Fase 5.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    </div>
   );
 }
