@@ -1,6 +1,6 @@
 # Contexto para IA — JB Barbería
 
-> Lee esto antes de tocar código. Estado al 2026-10-05. Si algo aquí contradice
+> Lee esto antes de tocar código. Estado al 2026-10-07. Si algo aquí contradice
 > al código o a `git log`, manda el código; actualiza este archivo.
 
 ## Qué es
@@ -56,12 +56,16 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Servidor de desarrollo (localhost:3000) |
-| `npm test` | 46 tests: RLS/constraints en PGlite + unitarios. Sin Docker ni red |
+| `npm test` | ~140 tests: RLS/constraints/triggers en PGlite + unitarios (incl. cambio de hora de Chile). Sin Docker ni red |
+| `npm run e2e` | Build + recorrido completo en navegador real (Edge, vista celular) con cuenta temporal contra Supabase; falla ante cualquier error de JS |
 | `npm run typecheck` / `npm run lint` / `npm run build` | Validación; deben quedar en verde antes de commitear |
 | `npm run db:push -- --dry-run` | Muestra migraciones pendientes contra Supabase Cloud |
 | `npm run db:push` | Aplica migraciones (usa `SUPABASE_DB_URL`, redacta la contraseña) |
 | `npm run db:types` | Regenera `database.types.ts` desde la BD real |
 | `npm run db:verify -- --yes` | E2E contra Supabase real: 2 cuentas, acceso cruzado, anon, 10 reservas simultáneas |
+| `npm run create-owner` | Crea la cuenta única del barbero (terminal interactiva) |
+
+También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web/`).
 
 ## Base de datos — invariantes que NO se deben romper
 
@@ -124,7 +128,15 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
   validar tipo real con `detectImageType()` (bytes) y mostrar con `signedPhotoUrls()` (1 h).
   Nunca URLs públicas ni `next/image` optimizado para fotos privadas (`unoptimized`).
 - Búsquedas en `.or()` de PostgREST: siempre pasar el texto por `sanitizeSearch()`.
-- Navegación del panel: Inicio, Clientes, Ajustes (hub). Agregar la Agenda en la Fase 4.
+- Navegación del panel: Hoy, Agenda, Clientes, Ajustes (hub).
+- **Horas libres: siempre `computeFreeSlots()` (`src/lib/availability.ts`)**, vía `freeSlotsFor()` (`src/lib/agenda.ts`).
+  Para la reserva pública usar `publicBooking: true` (aplica anticipación mínima/máxima). La BD (`23P01`) es el árbitro final.
+- Citas: el precio se congela al crear (trigger). Para ingresos/contadores usar solo estados activos
+  (`pendiente/confirmada/completada`); canceladas y `no_show` no suman. Mismo criterio en todas las pantallas.
+- Formularios con estado: envolver en `<FormFieldset>` (`src/components/form-fieldset.tsx`), que deshabilita
+  los controles hasta hidratar (si no, lo tocado antes se revierte en silencio).
+- Precios escritos por personas: texto + `parseClpInput()`; nunca `<input type="number">` (lee "12.000" como 12).
+- Comparar instantes como `Date`/números, nunca como texto (Supabase devuelve `+00:00`, JS `Z`).
 - Sin comentarios obvios; comentar solo el porqué no evidente.
 
 ## Entorno — trampas conocidas
@@ -154,8 +166,8 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 | 0 | Scaffold Next.js + TS + Tailwind + shadcn + clientes Supabase | ✅ |
 | 1 | Esquema + RLS + exclusion constraints + auth + tests + verificación e2e | ✅ aplicado en Supabase (sa-east-1), `db:verify` 10/10 |
 | 2 | Configuración del negocio (horarios, bloqueos, slug, buffer) y CRUD de servicios | ✅ aprobada por José |
-| 3 | Clientes: E.164, foto en Storage (tipo real y tamaño), favoritos | ✅ smoke test 18/18 en Supabase real; espera revisión de José |
-| 4 | Agenda diaria/semanal, CRUD de citas, horas libres (incluye test de cambio de horario de Chile) | — |
+| 3 | Clientes: E.164, foto en Storage (tipo real y tamaño), favoritos | ✅ aprobada; auditoría con e2e en navegador |
+| 4 | Agenda diaria/semanal, CRUD de citas, horas libres (incluye test de cambio de horario de Chile) | ✅ e2e + `db:verify` 10/10; espera revisión de José |
 | 5 | `/reservar/[slug]`: Turnstile, consentimiento, rate limiting, link por `public_token` | — |
 | 6 | Migración desde SQLite (`scripts/migrate_sqlite`, dry-run, idempotente, fusiona duplicados) | — |
 | 7 | Dashboard con métricas en SQL (GROUP BY) + Recharts | — |
@@ -169,8 +181,8 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 - ✅ Cuenta de José creada con `npm run create-owner` (admin API, ya confirmada). El registro
   por `/signup` falló: el SMTP por defecto de Supabase devolvió 500 "Error sending confirmation email".
 - ✅ Registros desactivados en Supabase (`disable_signup: true`) y `/signup` eliminado de la app.
+- ✅ Fase 4: crear un bloqueo que choca con citas avisa cuáles.
 1. Antes de producción: SMTP propio (p. ej. Resend) para recuperar contraseña; revisar Logs → Auth.
-2. Fase 4: al crear un bloqueo, avisar si se cruza con citas existentes.
 3. Clientes con citas no se pueden borrar (FK). Si se pide derecho de supresión (Ley 19.628),
    implementar anonimización (nombre/teléfono/notas/foto) conservando las citas para estadísticas.
 4. Borrar la cuenta de un barbero no borra sus fotos en Storage (no hay FK): limpiar por carpeta.
