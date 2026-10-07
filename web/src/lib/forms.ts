@@ -6,7 +6,8 @@ import type { ActionResult } from "@/lib/action-result";
 /** Muestra el resultado de un Server Action: toast y errores por campo. */
 export function handleActionResult<T extends FieldValues>(result: ActionResult, setError?: UseFormSetError<T>): boolean {
   if (result.ok) {
-    toast.success(result.message ?? "Guardado.");
+    if (result.warning) toast.warning(result.warning, { duration: 10_000 });
+    else toast.success(result.message ?? "Guardado.");
     return true;
   }
   toast.error(result.error);

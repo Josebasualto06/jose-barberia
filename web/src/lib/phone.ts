@@ -8,5 +8,8 @@ export function normalizePhone(raw: string, defaultCountry: CountryCode = "CL"):
 
 /** "+56912345678" -> "+56 9 1234 5678" para mostrar. */
 export function formatPhone(e164: string): string {
+  // La metadata "min" no trae el agrupamiento chileno: celulares con formato propio.
+  const chileMobile = /^\+569(\d{4})(\d{4})$/.exec(e164);
+  if (chileMobile) return `+56 9 ${chileMobile[1]} ${chileMobile[2]}`;
   return parsePhoneNumberFromString(e164)?.formatInternational() ?? e164;
 }

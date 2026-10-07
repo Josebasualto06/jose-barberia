@@ -38,6 +38,19 @@ export function formatDateTime(instant: string | Date, timeZone: string): string
   }).format(new Date(instant));
 }
 
+/**
+ * Fecha local "2026-10-20" -> "martes 20 de octubre". Se formatea a mediodía UTC
+ * con zona UTC para que ningún desfase horario mueva el día.
+ */
+export function formatLocalDate(date: string, options: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" }): string {
+  return new Intl.DateTimeFormat("es-CL", { ...options, timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+}
+
+/** "14:30" en la zona del barbero. */
+export function formatTime(instant: string | Date, timeZone: string): string {
+  return utcToZonedParts(instant, timeZone).time;
+}
+
 /** "2026-10-20" + n días, sin pasar por zonas horarias. */
 export function addDaysToDate(date: string, days: number): string {
   const [year, month, day] = date.split("-").map(Number);

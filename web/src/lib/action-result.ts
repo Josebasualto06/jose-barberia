@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export type ActionResult =
-  | { ok: true; message?: string }
+  | { ok: true; message?: string; warning?: string }
   | { ok: false; error: string; fieldErrors?: Partial<Record<string, string[]>> };
 
 export function invalidInput(error: z.ZodError): ActionResult {

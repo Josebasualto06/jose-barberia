@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { formatCLP, parseClpInput } from "@/lib/money";
-import { normalizePhone } from "@/lib/phone";
+import { formatPhone, normalizePhone } from "@/lib/phone";
 import { isValidSlug, slugify } from "@/lib/slug";
 import { addDaysToDate, utcToZonedParts, zonedToUtc } from "@/lib/time";
 import { businessHoursSchema, businessSettingsSchema, serviceSchema, timeBlockSchema } from "@/lib/validation/business";
@@ -197,5 +197,12 @@ describe("serviceSchema", () => {
     expect(serviceSchema.safeParse({ ...base, price: "" }).success).toBe(false);
     expect(serviceSchema.safeParse({ ...base, price: "2.000.000" }).success).toBe(false);
     expect(serviceSchema.safeParse({ ...base, name: " ", durationMinutes: 2 }).success).toBe(false);
+  });
+});
+
+describe("formatPhone", () => {
+  it("agrupa celulares chilenos y deja el resto con formato internacional", () => {
+    expect(formatPhone("+56912345678")).toBe("+56 9 1234 5678");
+    expect(formatPhone("+14155552671")).toBe("+1 415 555 2671");
   });
 });

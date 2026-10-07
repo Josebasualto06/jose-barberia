@@ -2,7 +2,40 @@ import { readFileSync } from "node:fs";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { E2E_STATE_FILE, type E2EUser } from "./supabase-admin";
+import { addDaysToDate, utcToZonedParts, zonedToUtc } from "../src/lib/time";
+
+import { adminClient, E2E_STATE_FILE, type E2EUser } from "./supabase-admin";
+
+const TZ = "America/Santiago";
+
+/** Próximo lunes en hora de Chile (nunca hoy, para no chocar con horas ya pasadas). */
+function nextMondaySantiago(): string {
+  const today = utcToZonedParts(new Date(), TZ).date;
+  const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
+  return addDaysToDate(today, ((8 - weekday) % 7) || 7);
+}
+
+/** Simula a otra persona tomando una hora (inserción directa con service_role). */
+async function takeSlotAsSomeoneElse(barberId: string, date: string, time: string) {
+  const admin = adminClient();
+  const service = await admin.from("services").select("id").eq("barber_id", barberId).eq("name", "Corte E2E").single();
+  const client = await admin
+    .from("clients")
+    .insert({ barber_id: barberId, full_name: "Cliente rival", phone_e164: "+56955556666" })
+    .select("id")
+    .single();
+  if (service.error || client.error) throw new Error("No se pudo preparar la cita rival");
+  const startsAt = zonedToUtc(date, time, TZ).toISOString();
+  const { error } = await admin.from("appointments").insert({
+    barber_id: barberId,
+    client_id: client.data.id,
+    service_id: service.data.id,
+    starts_at: startsAt,
+    ends_at: startsAt,
+    status: "confirmada",
+  });
+  if (error) throw new Error(`No se pudo insertar la cita rival: ${error.message}`);
+}
 
 // PNG real de 1x1: el navegador lo comprime a WEBP y el servidor valida los bytes.
 const PNG_1X1 = Buffer.from(
@@ -42,7 +75,7 @@ test("recorrido completo del panel en el celular", async ({ page }) => {
   });
 
   await test.step("inicio muestra los pasos pendientes", async () => {
-    await page.getByRole("link", { name: "Inicio" }).click();
+    await page.getByRole("link", { name: "Hoy" }).click();
     await expect(page.getByText("Te faltan 4 pasos")).toBeVisible();
   });
 
@@ -88,9 +121,10 @@ test("recorrido completo del panel en el celular", async ({ page }) => {
     await expect(page.getByText("Trámite E2E")).toHaveCount(0);
   });
 
-  await test.step("inicio: los 4 pasos quedan listos", async () => {
+  await test.step("hoy: con todo configurado, la lista de pasos desaparece", async () => {
     await page.goto("/app");
-    await expect(page.getByText("Todo listo")).toBeVisible();
+    await expect(page.getByText("Citas de hoy")).toBeVisible();
+    await expect(page.getByText("Configura tu barbería")).toHaveCount(0);
   });
 
   let clientUrl = "";
@@ -137,6 +171,58 @@ test("recorrido completo del panel en el celular", async ({ page }) => {
     await page.goto("/app/clientes?q=mat%C3%ADas");
     await expect(page.getByRole("link", { name: /Matías E2E/ })).toBeVisible();
     await expect(page.getByLabel("Favorito")).toBeVisible();
+  });
+
+  const monday = nextMondaySantiago();
+  await test.step("agenda: agendar desde la ficha del cliente (precio congelado)", async () => {
+    await page.goto(clientUrl);
+    await page.getByRole("link", { name: "Agendar cita" }).click();
+    await expect(page.getByText("Matías E2E")).toBeVisible();
+    await page.getByLabel("Servicio").selectOption({ label: "Corte E2E · $12.000 · 30 min" });
+    await page.getByLabel("Fecha").fill(monday);
+    await page.getByRole("option", { name: "10:00" }).click();
+    await page.getByRole("button", { name: "Agendar cita" }).click();
+    await expect(page).toHaveURL(new RegExp(`/app/agenda\\?fecha=${monday}$`));
+    await expect(page.getByRole("link", { name: /10:00.*Matías E2E.*Corte E2E.*\$12\.000/ })).toBeVisible();
+  });
+
+  await test.step("agenda: la grilla ya no ofrece lo ocupado (cita 10:00-10:30)", async () => {
+    await page.goto(`/app/agenda/nueva?fecha=${monday}`);
+    await page.getByLabel("Servicio").selectOption({ label: "Corte E2E · $12.000 · 30 min" });
+    await expect(page.getByRole("option", { name: "10:30" })).toBeVisible();
+    await expect(page.getByRole("option", { name: "10:00" })).toHaveCount(0);
+    await expect(page.getByRole("option", { name: "10:15" })).toHaveCount(0);
+  });
+
+  await test.step("agenda: si otra persona toma la hora antes de confirmar -> 'ya fue tomada'", async () => {
+    await page.getByRole("button", { name: /Cliente nuevo/ }).click();
+    await page.getByLabel("Nombre").fill("Rival E2E");
+    await page.getByLabel("Teléfono (WhatsApp)").fill("9 3333 4444");
+    await page.getByRole("option", { name: "10:30" }).click();
+    await takeSlotAsSomeoneElse(user.id, monday, "10:30");
+    await page.getByRole("button", { name: "Agendar cita" }).click();
+    await expectToast(page, "Esa hora ya fue tomada. Elige otra.");
+    await expect(page.getByRole("option", { name: "10:30" })).toHaveCount(0);
+  });
+
+  await test.step("agenda: reagendar y completar", async () => {
+    await page.goto(`/app/agenda?fecha=${monday}`);
+    await page.getByRole("link", { name: /10:00.*Matías E2E/ }).click();
+    await page.getByRole("option", { name: "11:00" }).click();
+    await page.getByRole("button", { name: "Mover cita" }).click();
+    await expectToast(page, /Cita movida a/);
+    await page.getByRole("button", { name: "Completar" }).click();
+    await expectToast(page, "Cita completada.");
+    await expect(page.getByText("Completada", { exact: true })).toBeVisible();
+  });
+
+  await test.step("bloqueos: crear uno que choca con una cita avisa cuál", async () => {
+    await page.goto("/app/bloqueos");
+    await page.getByLabel("Desde").fill(monday);
+    await page.getByLabel("Hasta").fill(monday);
+    await page.getByLabel("Motivo (opcional)").fill("Trámite con cita");
+    await page.getByRole("button", { name: "Agregar bloqueo" }).click();
+    await expectToast(page, /hay 1 cita dentro: Cliente rival/);
   });
 
   await test.step("logout", async () => {

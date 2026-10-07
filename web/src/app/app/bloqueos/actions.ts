@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { type ActionResult, invalidInput, serverError } from "@/lib/action-result";
+import { activeAppointmentsIn } from "@/lib/agenda";
 import { getBarber, requireBarber } from "@/lib/auth/require-barber";
-import { addDaysToDate, zonedToUtc } from "@/lib/time";
+import { addDaysToDate, formatDateTime, zonedToUtc } from "@/lib/time";
 import { timeBlockSchema } from "@/lib/validation/business";
 
 export async function createTimeBlock(input: unknown): Promise<ActionResult> {
@@ -34,8 +35,21 @@ export async function createTimeBlock(input: unknown): Promise<ActionResult> {
     reason: block.reason || null,
   });
   if (error) return serverError("bloqueos:create", error);
+  revalidatePath("/app", "layout");
 
-  revalidatePath("/app/bloqueos");
+  // El bloqueo se crea igual (decide el barbero), pero se avisa qué citas quedaron dentro.
+  const conflicts = await activeAppointmentsIn(supabase, { start: startsAt, end: endsAt });
+  if (conflicts.length > 0) {
+    const list = conflicts
+      .slice(0, 3)
+      .map((appointment) => `${appointment.clients?.full_name ?? "Cliente"} (${formatDateTime(appointment.starts_at, timezone)})`)
+      .join(", ");
+    const more = conflicts.length > 3 ? ` y ${conflicts.length - 3} más` : "";
+    return {
+      ok: true,
+      warning: `Bloqueo agregado, pero ${conflicts.length === 1 ? "hay 1 cita" : `hay ${conflicts.length} citas`} dentro: ${list}${more}. Reagéndalas o cancélalas desde la agenda.`,
+    };
+  }
   return { ok: true, message: "Bloqueo agregado." };
 }
 

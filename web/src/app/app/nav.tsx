@@ -1,6 +1,6 @@
 "use client";
 
-import { HouseIcon, SettingsIcon, UsersIcon } from "lucide-react";
+import { CalendarDaysIcon, HouseIcon, SettingsIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 
 // Ordenadas por frecuencia de uso diario. La configuración vive bajo "Ajustes".
 const LINKS = [
-  { href: "/app", label: "Inicio", icon: HouseIcon, matches: [] as string[] },
+  { href: "/app", label: "Hoy", icon: HouseIcon, matches: [] as string[] },
+  { href: "/app/agenda", label: "Agenda", icon: CalendarDaysIcon, matches: [] as string[] },
   { href: "/app/clientes", label: "Clientes", icon: UsersIcon, matches: [] as string[] },
   {
     href: "/app/ajustes",

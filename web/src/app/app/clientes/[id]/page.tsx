@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
+import Link from "next/link";
+
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { statusLabel, summarizeVisits } from "@/lib/appointments";
 import { getBarber, requireBarber } from "@/lib/auth/require-barber";
@@ -58,6 +61,11 @@ export default async function ClientDetailPage(props: PageProps<"/app/clientes/[
         back={{ href: "/app/clientes", label: "Clientes" }}
         title={client.full_name}
         description={formatPhone(client.phone_e164)}
+        action={
+          <Link href={`/app/agenda/nueva?cliente=${client.id}`} className={buttonVariants({ className: "h-10" })}>
+            Agendar cita
+          </Link>
+        }
       />
       <div className="flex flex-col gap-4">
         <PhotoUploader clientId={client.id} name={client.full_name} url={photoUrl} />
@@ -104,7 +112,9 @@ export default async function ClientDetailPage(props: PageProps<"/app/clientes/[
                 {appointments.slice(0, HISTORY_LIMIT).map((appointment) => (
                   <li key={appointment.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                     <div className="min-w-0">
-                      <p className="truncate font-medium">{appointment.services?.name ?? "Servicio"}</p>
+                      <Link href={`/app/agenda/${appointment.id}`} className="truncate font-medium hover:underline">
+                        {appointment.services?.name ?? "Servicio"}
+                      </Link>
                       <p className="text-muted-foreground">{formatDateTime(appointment.starts_at, timezone)}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
