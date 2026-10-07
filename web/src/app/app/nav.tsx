@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDaysIcon, HouseIcon, SettingsIcon, UsersIcon } from "lucide-react";
+import { CalendarDaysIcon, ChartColumnIcon, HouseIcon, SettingsIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/app", label: "Hoy", icon: HouseIcon, matches: [] as string[] },
   { href: "/app/agenda", label: "Agenda", icon: CalendarDaysIcon, matches: [] as string[] },
   { href: "/app/clientes", label: "Clientes", icon: UsersIcon, matches: [] as string[] },
+  { href: "/app/estadisticas", label: "Números", icon: ChartColumnIcon, matches: [] as string[] },
   {
     href: "/app/ajustes",
     label: "Ajustes",
