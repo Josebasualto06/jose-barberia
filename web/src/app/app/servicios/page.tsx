@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireBarber } from "@/lib/auth/require-barber";
-import { formatCLP } from "@/lib/money";
+import { formatCLP, formatThousands } from "@/lib/money";
 
 import { PageHeader } from "../page-header";
 import { ServiceForm } from "./service-form";
@@ -47,7 +47,7 @@ export default async function ServicesPage() {
                 id={service.id}
                 defaultValues={{
                   name: service.name,
-                  price: service.price,
+                  price: formatThousands(service.price),
                   durationMinutes: service.duration_minutes,
                   active: service.active,
                 }}

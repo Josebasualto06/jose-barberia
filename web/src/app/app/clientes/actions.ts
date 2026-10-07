@@ -90,18 +90,6 @@ export async function updateClientAction(id: unknown, input: unknown): Promise<C
   return { ok: true, message: "Cliente actualizado." };
 }
 
-export async function toggleFavoriteAction(id: unknown, isFavorite: boolean): Promise<ActionResult> {
-  const { supabase } = await requireBarber();
-  const parsedId = clientId.safeParse(id);
-  if (!parsedId.success) return { ok: false, error: "Cliente no válido." };
-
-  const { error } = await supabase.from("clients").update({ is_favorite: isFavorite }).eq("id", parsedId.data);
-  if (error) return serverError("clientes:favorite", error);
-
-  revalidatePath("/app/clientes", "layout");
-  return { ok: true, message: isFavorite ? "Marcado como favorito." : "Quitado de favoritos." };
-}
-
 export async function deleteClientAction(id: unknown): Promise<ActionResult> {
   const { supabase } = await requireBarber();
   const parsedId = clientId.safeParse(id);

@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Trash2Icon } from "lucide-react";
 import { useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
+import type { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -14,16 +15,20 @@ import { type ServiceInput, serviceSchema } from "@/lib/validation/business";
 
 import { createService, deleteService, updateService } from "./actions";
 
-const EMPTY: ServiceInput = { name: "", price: Number.NaN, durationMinutes: 30, active: true };
+const EMPTY: ServiceInput = { name: "", price: "", durationMinutes: 30, active: true };
 
 export function ServiceForm({ id, defaultValues }: { id?: string; defaultValues?: ServiceInput }) {
   const isNew = !id;
-  const form = useForm<ServiceInput>({ resolver: zodResolver(serviceSchema), defaultValues: defaultValues ?? EMPTY });
+  const form = useForm<ServiceInput, unknown, z.output<typeof serviceSchema>>({
+    resolver: zodResolver(serviceSchema),
+    defaultValues: defaultValues ?? EMPTY,
+  });
   const { errors, isSubmitting, isDirty } = form.formState;
   const [isDeleting, startDelete] = useTransition();
   const fieldId = (name: string) => `${id ?? "new"}-${name}`;
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  const onSubmit = form.handleSubmit(async () => {
+    const values = form.getValues();
     const result = isNew ? await createService(values) : await updateService(id, values);
     if (handleActionResult(result, form.setError)) form.reset(isNew ? EMPTY : values);
   });
@@ -40,13 +45,12 @@ export function ServiceForm({ id, defaultValues }: { id?: string; defaultValues?
           <FieldLabel htmlFor={fieldId("price")}>Precio (CLP)</FieldLabel>
           <Input
             id={fieldId("price")}
-            type="number"
+            type="text"
             inputMode="numeric"
-            min={0}
-            step={500}
-            placeholder="12000"
+            autoComplete="off"
+            placeholder="12.000"
             className="h-10"
-            {...form.register("price", { valueAsNumber: true })}
+            {...form.register("price")}
           />
           <FieldError errors={[errors.price]} />
         </Field>

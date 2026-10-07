@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCLP } from "@/lib/money";
+import { formatCLP, parseClpInput } from "@/lib/money";
 import { normalizePhone } from "@/lib/phone";
 import { isValidSlug, slugify } from "@/lib/slug";
 import { addDaysToDate, utcToZonedParts, zonedToUtc } from "@/lib/time";
@@ -169,10 +169,33 @@ describe("timeBlockSchema", () => {
   });
 });
 
+describe("parseClpInput (precio escrito por una persona)", () => {
+  it.each([
+    ["12000", 12000],
+    ["12.000", 12000],
+    ["12,000", 12000],
+    ["$ 12.000", 12000],
+    ["1.200.000", 1200000],
+    ["0", 0],
+  ])("%s -> %d", (raw, expected) => expect(parseClpInput(raw)).toBe(expected));
+
+  it.each(["12.5", "9.990,5", "12.00", "12.0000", "1.2.3", "", "abc", "-500"])(
+    "%s es ambiguo o inválido -> NaN",
+    (raw) => expect(parseClpInput(raw)).toBeNaN(),
+  );
+});
+
 describe("serviceSchema", () => {
-  it("exige precio entero y duración razonable", () => {
-    expect(serviceSchema.safeParse({ name: "Corte", price: 10000, durationMinutes: 30, active: true }).success).toBe(true);
-    expect(serviceSchema.safeParse({ name: "Corte", price: 9990.5, durationMinutes: 30, active: true }).success).toBe(false);
-    expect(serviceSchema.safeParse({ name: " ", price: 1000, durationMinutes: 2, active: true }).success).toBe(false);
+  const base = { name: "Corte", price: "12.000", durationMinutes: 30, active: true };
+
+  it("convierte el precio chileno a pesos enteros", () => {
+    expect(serviceSchema.parse(base).price).toBe(12000);
+  });
+
+  it("rechaza precio ambiguo, vacío o fuera de rango y duración inválida", () => {
+    expect(serviceSchema.safeParse({ ...base, price: "9.990,5" }).success).toBe(false);
+    expect(serviceSchema.safeParse({ ...base, price: "" }).success).toBe(false);
+    expect(serviceSchema.safeParse({ ...base, price: "2.000.000" }).success).toBe(false);
+    expect(serviceSchema.safeParse({ ...base, name: " ", durationMinutes: 2 }).success).toBe(false);
   });
 });

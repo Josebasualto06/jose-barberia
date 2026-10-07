@@ -13,7 +13,8 @@
     "db:verify": "node --env-file=.env.local scripts/verify-rls.mts",
     "create-owner": "node --env-file=.env.local scripts/create-owner.mts",
     "db:push": "node scripts/db.mts push",
-    "db:types": "node scripts/db.mts types"
+    "db:types": "node scripts/db.mts types",
+    "e2e": "next build && playwright test"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
@@ -39,6 +40,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.8",
+    "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^24.19.0",
     "@types/react": "^19",

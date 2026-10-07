@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { parseClpInput } from "@/lib/money";
 import { normalizePhone } from "@/lib/phone";
 import { isValidSlug } from "@/lib/slug";
 
@@ -107,7 +108,17 @@ export const timeBlockSchema = z
 
 export const serviceSchema = z.object({
   name: z.string().trim().min(1, "Ingresa un nombre.").max(80, "Máximo 80 caracteres."),
-  price: z.number({ error: "Ingresa un precio." }).int("Sin decimales.").min(0, "Mínimo $0.").max(1_000_000, "Máximo $1.000.000."),
+  // Texto, no <input type="number">: el navegador lee "12.000" como 12 (punto decimal).
+  price: z
+    .string()
+    .transform(parseClpInput)
+    .pipe(
+      z
+        .number({ error: "Escribe el precio sin decimales. Ej: 12.000" })
+        .int()
+        .min(0, "Mínimo $0.")
+        .max(1_000_000, "Máximo $1.000.000."),
+    ),
   durationMinutes: z
     .number({ error: "Ingresa la duración." })
     .int()

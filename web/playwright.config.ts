@@ -1,0 +1,41 @@
+import { existsSync } from "node:fs";
+
+import { defineConfig, devices } from "@playwright/test";
+
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+
+const PORT = 3123;
+
+/**
+ * Pruebas end-to-end en un navegador real (Edge del sistema, sin descargas)
+ * contra el build de producción y el Supabase de .env.local, con una cuenta
+ * temporal que se crea y se borra (e2e/global-setup.ts).
+ */
+export default defineConfig({
+  testDir: "e2e",
+  fullyParallel: false,
+  workers: 1,
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  reporter: [["list"]],
+  globalSetup: "./e2e/global-setup.ts",
+  globalTeardown: "./e2e/global-teardown.ts",
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    channel: "msedge",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
+  projects: [
+    {
+      name: "celular",
+      use: { ...devices["iPhone 13"], defaultBrowserType: "chromium", channel: "msedge" },
+    },
+  ],
+  webServer: {
+    command: `npx next start -p ${PORT}`,
+    url: `http://localhost:${PORT}/login`,
+    reuseExistingServer: Boolean(process.env.E2E_REUSE_SERVER),
+    timeout: 60_000,
+  },
+});
