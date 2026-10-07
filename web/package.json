@@ -14,7 +14,8 @@
     "create-owner": "node --env-file=.env.local scripts/create-owner.mts",
     "db:push": "node scripts/db.mts push",
     "db:types": "node scripts/db.mts types",
-    "e2e": "next build && playwright test"
+    "e2e": "next build && playwright test",
+    "seed-demo": "node --env-file=.env.local scripts/seed-demo.mts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
