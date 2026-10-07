@@ -1,12 +1,14 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { formatCLP } from "@/lib/money";
 
 // Tokens validados con el script de la guía de visualización (fondo blanco de las tarjetas).
 const TOKENS = {
   series: "#2a78d6",
+  /** Tono claro del mismo azul (validado): barra en curso, no comparable aún. */
+  seriesPartial: "#86b6ef",
   grid: "#e1e0d9",
   axis: "#c3c2b7",
   muted: "#898781",
@@ -43,7 +45,7 @@ function ChartTooltip({ active, payload, label, format }: TooltipProps & { forma
 const axisTick = { fill: TOKENS.muted, fontSize: 12 };
 
 type ColumnChartProps = {
-  data: { label: string; value: number }[];
+  data: { label: string; value: number; partial?: boolean }[];
   format: ValueFormat;
   ariaLabel: string;
   /** Valor sobre cada columna: solo cuando son pocas (no ensuciar con 30 números). */
@@ -54,19 +56,22 @@ export function ColumnChart({ data, format, ariaLabel, showValues = false }: Col
   return (
     <div role="img" aria-label={ariaLabel} className="h-56 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: showValues ? 20 : 8, right: 4, bottom: 0, left: 0 }}>
+        <BarChart data={data} margin={{ top: showValues ? 20 : 12, right: 4, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke={TOKENS.grid} strokeWidth={1} />
           <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={{ stroke: TOKENS.axis }} interval="preserveStartEnd" minTickGap={8} />
           <YAxis
             tick={axisTick}
             tickLine={false}
             axisLine={false}
-            width={format === "clp" ? 64 : 32}
+            width={format === "clp" ? 80 : 32}
             tickFormatter={(value: number) => formatAxis(value, format)}
             allowDecimals={false}
           />
           <Tooltip cursor={{ fill: TOKENS.cursor }} content={(props) => <ChartTooltip {...props} format={format} />} />
           <Bar dataKey="value" fill={TOKENS.series} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false}>
+            {data.map((entry, index) => (
+              <Cell key={index} fill={entry.partial ? TOKENS.seriesPartial : TOKENS.series} />
+            ))}
             {showValues && (
               <LabelList
                 dataKey="value"

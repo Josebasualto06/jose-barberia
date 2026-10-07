@@ -2,30 +2,14 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { buildInsights, type Insight, type OverdueRow, overdueClients, type WeekdayHourRow } from "@/lib/insights";
+import { buildInsights, type Insight, lostClients, type OverdueRow, overdueClients, type WeekdayHourRow } from "@/lib/insights";
+import { daysBetween, type Period, periodStart } from "@/lib/periods";
 import type { Database } from "@/lib/supabase/database.types";
 import { addDaysToDate, utcToZonedParts, WEEKDAY_DISPLAY_ORDER, WEEKDAYS } from "@/lib/time";
 
 type Db = SupabaseClient<Database>;
 
-export const PERIODS = { 30: "30 días", 90: "3 meses", 365: "12 meses" } as const;
-export type Period = keyof typeof PERIODS;
-export const PERIOD_OPTIONS: readonly Period[] = [30, 90, 365];
-
-export function parsePeriod(value: unknown): Period {
-  const number = Number(value);
-  return number === 90 || number === 365 ? number : 30;
-}
-
 type DailyRow = Database["public"]["Functions"]["stats_daily"]["Returns"][number];
-
-export type Kpi = { value: number; previous: number | null };
-
-/** Variación relativa; null si no hay base para comparar. */
-export function delta(kpi: Kpi): number | null {
-  if (kpi.previous === null || kpi.previous === 0) return null;
-  return (kpi.value - kpi.previous) / kpi.previous;
-}
 
 function summarize(rows: DailyRow[]) {
   const sum = (key: "appointments" | "completed" | "no_shows" | "revenue") => rows.reduce((total, row) => total + Number(row[key]), 0);
@@ -46,7 +30,7 @@ const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "
 
 /** Agrupa ingresos diarios en días, semanas (desde el lunes) o meses según el período. */
 function revenueSeries(rows: DailyRow[], period: Period) {
-  const buckets = new Map<string, { label: string; value: number; from: string }>();
+  const buckets = new Map<string, { label: string; value: number; from: string; partial: boolean }>();
   for (const row of rows) {
     let key: string;
     let label: string;
@@ -61,17 +45,21 @@ function revenueSeries(rows: DailyRow[], period: Period) {
       key = row.day.slice(0, 7);
       label = `${MONTHS[Number(key.slice(5, 7)) - 1]} ${key.slice(2, 4)}`;
     }
-    const bucket = buckets.get(key) ?? { label, value: 0, from: row.day };
+    const bucket = buckets.get(key) ?? { label, value: 0, from: row.day, partial: false };
     bucket.value += Number(row.revenue);
     buckets.set(key, bucket);
   }
-  return [...buckets.values()];
+  const series = [...buckets.values()];
+  // La última barra incluye hoy: está en curso y no se compara de igual a igual.
+  const last = series.at(-1);
+  if (last) last.partial = true;
+  return series;
 }
 
 export async function loadStats(supabase: Db, timeZone: string, period: Period, now = new Date()) {
   const today = utcToZonedParts(now, timeZone).date;
-  const from = addDaysToDate(today, -(period - 1));
-  const previousFrom = addDaysToDate(from, -period);
+  const from = periodStart(today, period);
+  const previousFrom = addDaysToDate(from, -(daysBetween(from, today) + 1));
 
   const [daily, weekdayHour, services, retention, overdue] = await Promise.all([
     supabase.rpc("stats_daily", { p_from: previousFrom, p_to: today }),
@@ -111,7 +99,8 @@ export async function loadStats(supabase: Db, timeZone: string, period: Period, 
   const [year, month] = today.split("-").map(Number);
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const monthRevenue = dailyRows.filter((row) => row.day >= monthStart).reduce((sum, row) => sum + Number(row.revenue), 0);
-  const projection = dayOfMonth >= 7 ? Math.round((monthRevenue / dayOfMonth) * daysInMonth) : null;
+  // Redondeada a $10.000: con una semana de datos, mostrar cada peso sería precisión falsa.
+  const projection = dayOfMonth >= 7 ? Math.round(((monthRevenue / dayOfMonth) * daysInMonth) / 10_000) * 10_000 : null;
 
   const weekday = WEEKDAY_DISPLAY_ORDER.map((day) => {
     const rows = weekdayHourRows.filter((row) => row.weekday === day);
@@ -151,6 +140,7 @@ export async function loadStats(supabase: Db, timeZone: string, period: Period, 
     services: (services.data ?? []).map((row) => ({ name: row.name, completed: row.completed, revenue: Number(row.revenue) })),
     retention: retention.data ?? [],
     overdue: overdueClients(overdueRows),
+    lostCount: lostClients(overdueRows).length,
     insights,
     sample: { completed: currentSummary.completed, weeks: weeksWithData },
   };

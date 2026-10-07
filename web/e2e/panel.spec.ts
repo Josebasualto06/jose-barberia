@@ -225,6 +225,17 @@ test("recorrido completo del panel en el celular", async ({ page }) => {
     await expectToast(page, /hay 1 cita dentro: Cliente rival/);
   });
 
+  await test.step("estadísticas: los tres períodos cargan con gráficos y tablas", async () => {
+    for (const periodo of ["30", "90", "365"]) {
+      await page.goto(`/app/estadisticas?periodo=${periodo}`);
+      await expect(page.getByText("Ingresos del período")).toBeVisible();
+      await expect(page.getByRole("img", { name: "Gráfico de ingresos del período" })).toBeVisible();
+      await expect(page.getByRole("table", { name: /Porcentaje de minutos ocupados/ })).toBeVisible();
+    }
+    await page.getByText("Ver datos").first().click();
+    await expect(page.getByRole("table", { name: "Ingresos" })).toBeVisible();
+  });
+
   await test.step("logout", async () => {
     await page.getByRole("button", { name: "Cerrar sesión" }).click();
     await expect(page).toHaveURL(/\/login$/);

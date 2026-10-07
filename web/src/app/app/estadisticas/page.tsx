@@ -7,7 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { getBarber, requireBarber } from "@/lib/auth/require-barber";
 import type { Insight } from "@/lib/insights";
 import { formatCLP } from "@/lib/money";
-import { delta, type Kpi, loadStats, parsePeriod, PERIOD_OPTIONS, PERIODS, type Period } from "@/lib/stats";
+import { delta, type Kpi, parsePeriod, PERIOD_OPTIONS, PERIODS, type Period } from "@/lib/periods";
+import { loadStats } from "@/lib/stats";
 import { formatLocalDate } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -20,9 +21,9 @@ export const metadata: Metadata = { title: "Estadísticas · JB Barbería" };
 
 const pct = (value: number) => `${Math.round(value * 100)}%`;
 
-function DeltaLabel({ kpi, upIsGood = true }: { kpi: Kpi; upIsGood?: boolean }) {
+function DeltaLabel({ kpi, upIsGood = true, short = false }: { kpi: Kpi; upIsGood?: boolean; short?: boolean }) {
   const change = delta(kpi);
-  if (change === null) return <p className="text-xs text-muted-foreground">Sin período anterior para comparar</p>;
+  if (change === null) return <p className="text-xs text-muted-foreground">{short ? "Sin comparación" : "Sin período anterior para comparar"}</p>;
   const up = change >= 0;
   const good = up === upIsGood;
   const Icon = up ? ArrowUpRightIcon : ArrowDownRightIcon;
@@ -30,7 +31,7 @@ function DeltaLabel({ kpi, upIsGood = true }: { kpi: Kpi; upIsGood?: boolean }) 
     <p className={cn("flex items-center gap-0.5 text-xs font-medium", good ? "text-[#006300]" : "text-[#d03b3b]")}>
       <Icon className="size-3.5" aria-hidden />
       {up ? "+" : "−"}
-      {pct(Math.abs(change))} <span className="font-normal text-muted-foreground">vs período anterior</span>
+      {pct(Math.abs(change))} <span className="font-normal text-muted-foreground">{short ? "vs anterior" : "vs período anterior"}</span>
     </p>
   );
 }
@@ -41,7 +42,7 @@ function StatTile({ label, value, kpi, upIsGood }: { label: string; value: strin
       <CardContent className="flex flex-col gap-1">
         <p className="text-xs text-muted-foreground">{label}</p>
         <p className="text-xl font-semibold">{value}</p>
-        {kpi && <DeltaLabel kpi={kpi} upIsGood={upIsGood} />}
+        {kpi && <DeltaLabel kpi={kpi} upIsGood={upIsGood} short />}
       </CardContent>
     </Card>
   );
@@ -137,7 +138,7 @@ export default async function StatsPage(props: PageProps<"/app/estadisticas">) {
           <p className="mt-2 text-sm text-muted-foreground">
             Este mes: {formatCLP(stats.month.revenue)}
             {stats.month.projection !== null
-              ? ` · si mantienes el ritmo, cerrarías en ${formatCLP(stats.month.projection)}`
+              ? ` · si mantienes el ritmo, cerrarías en ≈ ${formatCLP(stats.month.projection)}`
               : " · la proyección aparece desde el día 7"}
           </p>
         </section>
@@ -178,6 +179,9 @@ export default async function StatsPage(props: PageProps<"/app/estadisticas">) {
           </CardHeader>
           <CardContent>
             <ColumnChart data={stats.revenueSeries} format="clp" ariaLabel="Gráfico de ingresos del período" />
+            <p className="mt-2 text-xs text-muted-foreground">
+              La barra más clara es {period === 30 ? "hoy" : period === 90 ? "la semana en curso" : "el mes en curso"}: aún no está completa.
+            </p>
             <DataTable caption="Ingresos" columns={["Período", "Ingresos"]} rows={stats.revenueSeries.map((row) => [row.label, formatCLP(row.value)])} />
           </CardContent>
         </Card>
@@ -236,9 +240,17 @@ export default async function StatsPage(props: PageProps<"/app/estadisticas">) {
         <Card id="por-volver">
           <CardHeader>
             <CardTitle>Clientes por volver</CardTitle>
-            <CardDescription>Pasaron 1,5 veces su frecuencia habitual y no tienen hora agendada.</CardDescription>
+            <CardDescription>
+              Pasaron 1,5 veces su frecuencia habitual y no tienen hora agendada. Primero los más fáciles de recuperar.
+            </CardDescription>
           </CardHeader>
           <CardContent>
+            {stats.lostCount > 0 && (
+              <p className="mb-3 text-sm text-muted-foreground">
+                Además, {stats.lostCount} cliente{stats.lostCount === 1 ? "" : "s"} no vienen hace mucho (más de 4 veces su ritmo o 6 meses).
+                Para ellos sirve más una promoción general que un mensaje uno a uno.
+              </p>
+            )}
             {stats.overdue.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nadie atrasado por ahora.</p>
             ) : (

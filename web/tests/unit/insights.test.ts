@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildInsights, type OverdueRow, overdueClients, THRESHOLDS, type WeekdayHourRow } from "@/lib/insights";
+import { buildInsights, lostClients, type OverdueRow, overdueClients, THRESHOLDS, type WeekdayHourRow } from "@/lib/insights";
 
 function slot(overrides: Partial<WeekdayHourRow>): WeekdayHourRow {
   return { weekday: 4, hour: 18, days: 8, appointments: 0, completed: 0, no_shows: 0, revenue: 0, available_minutes: 480, booked_minutes: 0, ...overrides };
@@ -22,10 +22,26 @@ function overdue(overrides: Partial<OverdueRow>): OverdueRow {
   };
 }
 
-describe("overdueClients", () => {
-  it("incluye desde 1,5 veces su intervalo y hasta 180 días", () => {
-    const rows = [overdue({ ratio: 1.4 }), overdue({ ratio: 1.5 }), overdue({ ratio: 5, days_since: 181 })];
-    expect(overdueClients(rows)).toHaveLength(1);
+describe("overdueClients / lostClients", () => {
+  it("por volver: entre 1,5 y 4 veces su ritmo; desde 4 veces o 180 días es perdido", () => {
+    const rows = [
+      overdue({ client_id: "a", ratio: 1.4 }),
+      overdue({ client_id: "b", ratio: 1.5 }),
+      overdue({ client_id: "c", ratio: 4 }),
+      overdue({ client_id: "d", ratio: 2, days_since: 181 }),
+    ];
+    expect(overdueClients(rows).map((row) => row.client_id)).toEqual(["b"]);
+    expect(lostClients(rows).map((row) => row.client_id)).toEqual(["c", "d"]);
+  });
+
+  it("ordena por probabilidad de volver: ritmo propio, más visitas, menos atrasado", () => {
+    const rows = [
+      overdue({ client_id: "general", basis: "general", visits: 1, ratio: 1.6 }),
+      overdue({ client_id: "pocas-visitas", visits: 2, ratio: 1.6 }),
+      overdue({ client_id: "fiel-muy-atrasado", visits: 8, ratio: 3.5 }),
+      overdue({ client_id: "fiel-recien", visits: 8, ratio: 1.7 }),
+    ];
+    expect(overdueClients(rows).map((row) => row.client_id)).toEqual(["fiel-recien", "fiel-muy-atrasado", "pocas-visitas", "general"]);
   });
 });
 

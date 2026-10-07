@@ -45,7 +45,8 @@ export type Insight = {
 export const THRESHOLDS = {
   /** Retraso respecto al intervalo habitual para considerar "por volver". */
   overdueRatio: 1.5,
-  /** Más allá de esto se considera perdido, no "por volver". */
+  /** Desde 4 veces su ritmo (o 180 días) se considera perdido: un mensaje uno a uno rara vez lo recupera. */
+  lostRatio: 4,
   overdueMaxDays: 180,
   /** Minutos abiertos mínimos de una franja (≈ 4 semanas de 1 hora) para opinar sobre ella. */
   slotMinMinutes: 4 * 60,
@@ -60,8 +61,24 @@ export const THRESHOLDS = {
 const pct = (value: number) => `${Math.round(value * 100)}%`;
 const hourRange = (from: number, to: number) => `${from}–${to} h`;
 
+const isLost = (row: OverdueRow) => row.ratio >= THRESHOLDS.lostRatio || row.days_since > THRESHOLDS.overdueMaxDays;
+
+/**
+ * Recuperables: entre 1,5 y 4 veces su ritmo. Ordenados por probabilidad de volver:
+ * ritmo propio (más confiable) primero, luego más visitas, luego menos atrasados.
+ */
 export function overdueClients(rows: OverdueRow[]): OverdueRow[] {
-  return rows.filter((row) => row.ratio >= THRESHOLDS.overdueRatio && row.days_since <= THRESHOLDS.overdueMaxDays);
+  return rows
+    .filter((row) => row.ratio >= THRESHOLDS.overdueRatio && !isLost(row))
+    .sort(
+      (a, b) =>
+        Number(b.basis === "personal") - Number(a.basis === "personal") || b.visits - a.visits || a.ratio - b.ratio,
+    );
+}
+
+/** Clientes que ya no vienen hace mucho (más de 4 veces su ritmo o más de 180 días). */
+export function lostClients(rows: OverdueRow[]): OverdueRow[] {
+  return rows.filter(isLost);
 }
 
 function overdueConfidence(rows: OverdueRow[]): Confidence {
