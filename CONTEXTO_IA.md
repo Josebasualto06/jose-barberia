@@ -64,6 +64,7 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 | `npm run db:types` | Regenera `database.types.ts` desde la BD real |
 | `npm run db:verify -- --yes` | E2E contra Supabase real: 2 cuentas, acceso cruzado, anon, 10 reservas simultáneas |
 | `npm run create-owner` | Crea la cuenta única del barbero (terminal interactiva) |
+| `npm run seed-demo -- --yes` | Borra y recrea la cuenta DEMO (`demo@jb-barberia.example`) con ~700 citas ficticias realistas; imprime la contraseña. Nunca toca la cuenta real |
 
 También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web/`).
 
@@ -137,6 +138,15 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
   los controles hasta hidratar (si no, lo tocado antes se revierte en silencio).
 - Precios escritos por personas: texto + `parseClpInput()`; nunca `<input type="number">` (lee "12.000" como 12).
 - Comparar instantes como `Date`/números, nunca como texto (Supabase devuelve `+00:00`, JS `Z`).
+- **Estadísticas**: agregaciones en funciones SQL `stats_*` (security invoker, agrupan en la zona del
+  barbero, no en UTC). Ingresos = solo `completada`. Ideas = reglas en `src/lib/insights.ts` con umbrales
+  en `THRESHOLDS`, tamaño de muestra y confianza; sin datos suficientes no se muestra nada.
+  "Por volver" = 1,5–4× su intervalo propio (perdidos aparte). Períodos alineados a semanas/meses completos
+  (`src/lib/periods.ts`); la barra en curso se marca. Nada de precisión falsa (proyecciones redondeadas).
+- Gráficos: seguir la skill `dataviz` (una serie = un azul validado `#2a78d6`, barras ≤24px, tabla "Ver datos",
+  validar colores con su script). Mapa de ocupación = 5 tramos ordinales validados + gris para cerrado.
+- ML real (Fase 9) solo con ~3–6 meses de datos reales y superando un baseline; la cuenta demo sirve para
+  probar el pipeline (`web/scripts/demo-data.ts`, determinista).
 - Sin comentarios obvios; comentar solo el porqué no evidente.
 
 ## Entorno — trampas conocidas
@@ -167,10 +177,10 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
 | 1 | Esquema + RLS + exclusion constraints + auth + tests + verificación e2e | ✅ aplicado en Supabase (sa-east-1), `db:verify` 10/10 |
 | 2 | Configuración del negocio (horarios, bloqueos, slug, buffer) y CRUD de servicios | ✅ aprobada por José |
 | 3 | Clientes: E.164, foto en Storage (tipo real y tamaño), favoritos | ✅ aprobada; auditoría con e2e en navegador |
-| 4 | Agenda diaria/semanal, CRUD de citas, horas libres (incluye test de cambio de horario de Chile) | ✅ e2e + `db:verify` 10/10; espera revisión de José |
+| 4 | Agenda diaria/semanal, CRUD de citas, horas libres (incluye test de cambio de horario de Chile) | ✅ aprobada; José la usa desde el celular por Wi-Fi |
 | 5 | `/reservar/[slug]`: Turnstile, consentimiento, rate limiting, link por `public_token` | — |
 | 6 | Migración desde SQLite (`scripts/migrate_sqlite`, dry-run, idempotente, fusiona duplicados) | — |
-| 7 | Dashboard con métricas en SQL (GROUP BY) + Recharts | — |
+| 7 | Dashboard con métricas en SQL (GROUP BY) + Recharts | ✅ adelantada (antes de la 5) a pedido de José: `/app/estadisticas` + ideas por reglas + cuenta demo |
 | 8 | Recordatorios WhatsApp 24 h / 2 h con Vercel Cron, idempotentes | — |
 | 9 | Data Science en `data-science/` (baselines, split temporal, `ml_runs.promoted`) | — |
 | 10 | Deploy en Vercel, RLS en prod, backups, monitoreo | — |
