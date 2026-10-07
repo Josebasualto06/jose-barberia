@@ -603,6 +603,71 @@ export type Database = {
     };
     Functions: {
       set_business_hours: { Args: { p_hours: Json }; Returns: undefined };
+      stats_barber_timezone: { Args: Record<PropertyKey, never>; Returns: string };
+      stats_daily: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          appointments: number;
+          cancelled: number;
+          completed: number;
+          day: string;
+          expected_revenue: number;
+          no_shows: number;
+          revenue: number;
+        }[];
+      };
+      stats_multirange_minutes: { Args: { p_ranges: unknown }; Returns: number };
+      stats_overdue_clients: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          basis: string;
+          client_id: string;
+          days_since: number;
+          expected_interval_days: number;
+          full_name: string;
+          last_visit: string;
+          marketing_consent: boolean;
+          phone_e164: string;
+          ratio: number;
+          visits: number;
+        }[];
+      };
+      stats_retention: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          clients: number;
+          cohort: string;
+          eligible_30: number;
+          eligible_60: number;
+          eligible_90: number;
+          returned_30: number;
+          returned_60: number;
+          returned_90: number;
+        }[];
+      };
+      stats_services: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          completed: number;
+          name: string;
+          revenue: number;
+          service_id: string;
+        }[];
+      };
+      stats_weekday_hour: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          appointments: number;
+          available_minutes: number;
+          booked_minutes: number;
+          completed: number;
+          days: number;
+          hour: number;
+          no_shows: number;
+          revenue: number;
+          weekday: number;
+        }[];
+      };
       time_subtype_diff: { Args: { x: string; y: string }; Returns: number };
       timemultirange: { Args: Record<PropertyKey, never>; Returns: unknown };
     };
