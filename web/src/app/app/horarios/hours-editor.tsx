@@ -1,5 +1,6 @@
 "use client";
 
+import { FormFieldset } from "@/components/form-fieldset";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useState, useTransition } from "react";
 
@@ -80,7 +81,7 @@ export function HoursEditor({ initialBlocks }: { initialBlocks: Block[] }) {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <FormFieldset className="flex flex-col gap-4">
       {WEEKDAY_DISPLAY_ORDER.map((weekday) => {
         const blocks = draft[weekday] ?? [];
         const open = blocks.length > 0;
@@ -112,7 +113,10 @@ export function HoursEditor({ initialBlocks }: { initialBlocks: Block[] }) {
                           aria-invalid={Boolean(error)}
                           className="h-10"
                           onChange={(event) =>
-                            update(weekday, blocks.map((b, i) => (i === index ? { ...b, opens: event.target.value } : b)))
+                            update(
+                              weekday,
+                              blocks.map((b, i) => (i === index ? { ...b, opens: event.target.value } : b)),
+                            )
                           }
                         />
                         <span className="text-muted-foreground">a</span>
@@ -124,7 +128,10 @@ export function HoursEditor({ initialBlocks }: { initialBlocks: Block[] }) {
                           aria-invalid={Boolean(error)}
                           className="h-10"
                           onChange={(event) =>
-                            update(weekday, blocks.map((b, i) => (i === index ? { ...b, closes: event.target.value } : b)))
+                            update(
+                              weekday,
+                              blocks.map((b, i) => (i === index ? { ...b, closes: event.target.value } : b)),
+                            )
                           }
                         />
                         <Button
@@ -132,7 +139,12 @@ export function HoursEditor({ initialBlocks }: { initialBlocks: Block[] }) {
                           variant="ghost"
                           size="icon"
                           aria-label="Quitar bloque"
-                          onClick={() => update(weekday, blocks.filter((_, i) => i !== index))}
+                          onClick={() =>
+                            update(
+                              weekday,
+                              blocks.filter((_, i) => i !== index),
+                            )
+                          }
                         >
                           <Trash2Icon />
                         </Button>
@@ -178,10 +190,16 @@ export function HoursEditor({ initialBlocks }: { initialBlocks: Block[] }) {
       })}
 
       <div className="sticky bottom-20 z-10 md:bottom-4">
-        <Button type="button" size="lg" className="h-11 w-full shadow-md" disabled={isPending || !isDirty} onClick={save}>
+        <Button
+          type="button"
+          size="lg"
+          className="h-11 w-full shadow-md"
+          disabled={isPending || !isDirty}
+          onClick={save}
+        >
           {isPending ? "Guardando..." : isDirty ? "Guardar horario" : "Sin cambios"}
         </Button>
       </div>
-    </div>
+    </FormFieldset>
   );
 }

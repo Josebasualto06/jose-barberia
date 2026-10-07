@@ -1,5 +1,6 @@
 "use client";
 
+import { FormFieldset } from "@/components/form-fieldset";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type FieldPath, useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
@@ -31,7 +32,12 @@ export function BusinessForm({ defaultValues, siteUrl }: { defaultValues: Busine
     if (ok) form.reset(values);
   });
 
-  const text = (name: FieldPath<BusinessSettingsInput>, label: string, props: React.ComponentProps<"input"> = {}, hint?: string) => (
+  const text = (
+    name: FieldPath<BusinessSettingsInput>,
+    label: string,
+    props: React.ComponentProps<"input"> = {},
+    hint?: string,
+  ) => (
     <Field data-invalid={Boolean(errors[name])}>
       <FieldLabel htmlFor={name}>{label}</FieldLabel>
       <Input id={name} className="h-10" aria-invalid={Boolean(errors[name])} {...props} {...form.register(name)} />
@@ -59,88 +65,125 @@ export function BusinessForm({ defaultValues, siteUrl }: { defaultValues: Busine
   );
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Datos del negocio</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <FieldGroup>
-            {text("fullName", "Tu nombre", { autoComplete: "name" })}
-            {text("businessName", "Nombre de la barbería", { autoComplete: "organization" })}
-            {text("city", "Ciudad", { autoComplete: "address-level2" })}
-          </FieldGroup>
-        </CardContent>
-      </Card>
+    <form onSubmit={onSubmit} noValidate>
+      <FormFieldset className="flex flex-col gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Datos del negocio</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <FieldGroup>
+              {text("fullName", "Tu nombre", { autoComplete: "name" })}
+              {text("businessName", "Nombre de la barbería", { autoComplete: "organization" })}
+              {text("city", "Ciudad", { autoComplete: "address-level2" })}
+            </FieldGroup>
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Link de reservas</CardTitle>
-          <CardDescription>Lo compartirás en Instagram y WhatsApp. Si lo cambias, el link anterior deja de funcionar.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <FieldGroup>
-            {text("slug", "Tu link", { autoCapitalize: "none", autoCorrect: "off", spellCheck: false })}
-            <p className="-mt-2 break-all text-sm text-muted-foreground">
-              {siteUrl}/reservar/<span className="font-medium text-foreground">{slug || "…"}</span>
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              className="self-start"
-              onClick={() =>
-                form.setValue("slug", slugify(form.getValues("businessName")), { shouldDirty: true, shouldValidate: true })
-              }
-            >
-              Sugerir desde el nombre
-            </Button>
-          </FieldGroup>
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Link de reservas</CardTitle>
+            <CardDescription>
+              Lo compartirás en Instagram y WhatsApp. Si lo cambias, el link anterior deja de funcionar.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <FieldGroup>
+              {text("slug", "Tu link", { autoCapitalize: "none", autoCorrect: "off", spellCheck: false })}
+              <p className="-mt-2 break-all text-sm text-muted-foreground">
+                {siteUrl}/reservar/<span className="font-medium text-foreground">{slug || "…"}</span>
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                className="self-start"
+                onClick={() =>
+                  form.setValue("slug", slugify(form.getValues("businessName")), {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
+              >
+                Sugerir desde el nombre
+              </Button>
+            </FieldGroup>
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Contacto</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <FieldGroup>
-            {text("whatsappPhone", "WhatsApp", { type: "tel", inputMode: "tel", autoComplete: "tel" }, "Ej: 9 1234 5678. Se guarda como +56912345678.")}
-            {text("instagram", "Instagram (opcional)", { autoCapitalize: "none", autoCorrect: "off" }, "Tu usuario, con o sin @.")}
-          </FieldGroup>
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Contacto</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <FieldGroup>
+              {text(
+                "whatsappPhone",
+                "WhatsApp",
+                { type: "tel", inputMode: "tel", autoComplete: "tel" },
+                "Ej: 9 1234 5678. Se guarda como +56912345678.",
+              )}
+              {text(
+                "instagram",
+                "Instagram (opcional)",
+                { autoCapitalize: "none", autoCorrect: "off" },
+                "Tu usuario, con o sin @.",
+              )}
+            </FieldGroup>
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Reglas de la agenda</CardTitle>
-          <CardDescription>Controlan qué horas puede reservar un cliente.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <FieldGroup>
-            <Field data-invalid={Boolean(errors.slotStepMinutes)}>
-              <FieldLabel htmlFor="slotStepMinutes">Las citas pueden empezar cada</FieldLabel>
-              <NativeSelect id="slotStepMinutes" {...form.register("slotStepMinutes", { valueAsNumber: true })}>
-                {SLOT_STEPS.map((step) => (
-                  <option key={step} value={step}>
-                    {step} minutos
-                  </option>
-                ))}
-              </NativeSelect>
-              <FieldError errors={[errors.slotStepMinutes]} />
-            </Field>
-            {number("bufferMinutes", "Descanso entre citas (minutos)", "Tiempo libre después de cada cita para limpiar o descansar.", 120)}
-            {number("minNoticeHours", "Anticipación mínima para reservar (horas)", "Ej: 2 = nadie puede reservar para dentro de menos de 2 horas.", 168)}
-            {number("maxAdvanceDays", "Reservar con hasta (días) de anticipación", "Hasta cuántos días hacia adelante se muestra la agenda.", 365)}
-            {number("cancellationNoticeHours", "Anticipación mínima para cancelar (horas)", "El cliente no podrá cancelar con su link si falta menos que esto.", 168)}
-          </FieldGroup>
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Reglas de la agenda</CardTitle>
+            <CardDescription>Controlan qué horas puede reservar un cliente.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <FieldGroup>
+              <Field data-invalid={Boolean(errors.slotStepMinutes)}>
+                <FieldLabel htmlFor="slotStepMinutes">Las citas pueden empezar cada</FieldLabel>
+                <NativeSelect id="slotStepMinutes" {...form.register("slotStepMinutes", { valueAsNumber: true })}>
+                  {SLOT_STEPS.map((step) => (
+                    <option key={step} value={step}>
+                      {step} minutos
+                    </option>
+                  ))}
+                </NativeSelect>
+                <FieldError errors={[errors.slotStepMinutes]} />
+              </Field>
+              {number(
+                "bufferMinutes",
+                "Descanso entre citas (minutos)",
+                "Tiempo libre después de cada cita para limpiar o descansar.",
+                120,
+              )}
+              {number(
+                "minNoticeHours",
+                "Anticipación mínima para reservar (horas)",
+                "Ej: 2 = nadie puede reservar para dentro de menos de 2 horas.",
+                168,
+              )}
+              {number(
+                "maxAdvanceDays",
+                "Reservar con hasta (días) de anticipación",
+                "Hasta cuántos días hacia adelante se muestra la agenda.",
+                365,
+              )}
+              {number(
+                "cancellationNoticeHours",
+                "Anticipación mínima para cancelar (horas)",
+                "El cliente no podrá cancelar con su link si falta menos que esto.",
+                168,
+              )}
+            </FieldGroup>
+          </CardContent>
+        </Card>
 
-      <div className="sticky bottom-20 z-10 md:bottom-4">
-        <Button type="submit" size="lg" className="h-11 w-full shadow-md" disabled={isSubmitting || !isDirty}>
-          {isSubmitting ? "Guardando..." : isDirty ? "Guardar cambios" : "Sin cambios"}
-        </Button>
-      </div>
+        <div className="sticky bottom-20 z-10 md:bottom-4">
+          <Button type="submit" size="lg" className="h-11 w-full shadow-md" disabled={isSubmitting || !isDirty}>
+            {isSubmitting ? "Guardando..." : isDirty ? "Guardar cambios" : "Sin cambios"}
+          </Button>
+        </div>
+      </FormFieldset>
     </form>
   );
 }
