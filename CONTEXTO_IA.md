@@ -1,6 +1,6 @@
 # Contexto para IA — JB Barbería
 
-> Lee esto antes de tocar código. Estado al 2026-10-07. Si algo aquí contradice
+> Lee esto antes de tocar código. Estado al 2026-10-08. Si algo aquí contradice
 > al código o a `git log`, manda el código; actualiza este archivo.
 
 ## Qué es
@@ -18,7 +18,7 @@ Interlocutor: José. Responder **en español**, explicando cada paso y el porqu�
 jose_barberia/                 ← repo git propio (NO el repo padre "New project/")
 ├── supabase/                  ← esquema = contrato compartido entre web/ y data-science/
 │   ├── config.toml            ← config local endurecida (auth, storage 5 MiB)
-│   ├── migrations/            ← SQL versionado; hoy: 20260929000000_init.sql
+│   ├── migrations/            ← SQL versionado (init → … → 20261008120000_stats_v2.sql)
 │   └── templates/confirmation.html  ← email con token_hash
 ├── web/                       ← app Next.js (todo el código nuevo vive aquí)
 │   ├── src/app/(auth)/        ← login, signup, actions.ts (Server Actions)
@@ -56,7 +56,7 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Servidor de desarrollo (localhost:3000) |
-| `npm test` | ~140 tests: RLS/constraints/triggers en PGlite + unitarios (incl. cambio de hora de Chile). Sin Docker ni red |
+| `npm test` | ~190 tests: RLS/constraints/triggers en PGlite + unitarios (incl. cambio de hora de Chile). Sin Docker ni red |
 | `npm run e2e` | Build + recorrido completo en navegador real (Edge, vista celular) con cuenta temporal contra Supabase; falla ante cualquier error de JS |
 | `npm run typecheck` / `npm run lint` / `npm run build` | Validación; deben quedar en verde antes de commitear |
 | `npm run db:push -- --dry-run` | Muestra migraciones pendientes contra Supabase Cloud |
@@ -143,6 +143,9 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
   en `THRESHOLDS`, tamaño de muestra y confianza; sin datos suficientes no se muestra nada.
   "Por volver" = 1,5–4× su intervalo propio (perdidos aparte). Períodos alineados a semanas/meses completos
   (`src/lib/periods.ts`); la barra en curso se marca. Nada de precisión falsa (proyecciones redondeadas).
+  Cada idea declara `sampleUnit` (se muestra con `sampleLabel()`). Meta mensual en `barbers.monthly_revenue_goal`
+  (null = sin meta); cálculos puros en `src/lib/business-metrics.ts` (`goalProgress`, `pareto` con mínimo
+  10 clientes, `openDaysBetween`). Serie 2 de los gráficos = naranja validado `#eb6834`.
 - Gráficos: seguir la skill `dataviz` (una serie = un azul validado `#2a78d6`, barras ≤24px, tabla "Ver datos",
   validar colores con su script). Mapa de ocupación = 5 tramos ordinales validados + gris para cerrado.
 - ML real (Fase 9) solo con ~3–6 meses de datos reales y superando un baseline; la cuenta demo sirve para
@@ -180,7 +183,7 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
 | 4 | Agenda diaria/semanal, CRUD de citas, horas libres (incluye test de cambio de horario de Chile) | ✅ aprobada; José la usa desde el celular por Wi-Fi |
 | 5 | `/reservar/[slug]`: Turnstile, consentimiento, rate limiting, link por `public_token` | — |
 | 6 | Migración desde SQLite (`scripts/migrate_sqlite`, dry-run, idempotente, fusiona duplicados) | — |
-| 7 | Dashboard con métricas en SQL (GROUP BY) + Recharts | ✅ adelantada (antes de la 5) a pedido de José: `/app/estadisticas` + ideas por reglas + cuenta demo |
+| 7 | Dashboard con métricas en SQL (GROUP BY) + Recharts | ✅ adelantada (antes de la 5) a pedido de José: `/app/estadisticas` + ideas por reglas + cuenta demo; v2: meta del mes, ingreso por hora abierta, perdido por inasistencias, mejores clientes 80/20 + alerta VIP, nuevos vs recurrentes |
 | 8 | Recordatorios WhatsApp 24 h / 2 h con Vercel Cron, idempotentes | — |
 | 9 | Data Science en `data-science/` (baselines, split temporal, `ml_runs.promoted`) | — |
 | 10 | Deploy en Vercel, RLS en prod, backups, monitoreo | — |
