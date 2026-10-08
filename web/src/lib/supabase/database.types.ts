@@ -89,6 +89,7 @@ export type Database = {
           instagram: string | null;
           max_advance_days: number;
           min_notice_hours: number;
+          monthly_revenue_goal: number | null;
           slot_step_minutes: number;
           slug: string;
           timezone: string;
@@ -107,6 +108,7 @@ export type Database = {
           instagram?: string | null;
           max_advance_days?: number;
           min_notice_hours?: number;
+          monthly_revenue_goal?: number | null;
           slot_step_minutes?: number;
           slug: string;
           timezone?: string;
@@ -125,6 +127,7 @@ export type Database = {
           instagram?: string | null;
           max_advance_days?: number;
           min_notice_hours?: number;
+          monthly_revenue_goal?: number | null;
           slot_step_minutes?: number;
           slug?: string;
           timezone?: string;
@@ -604,6 +607,27 @@ export type Database = {
     Functions: {
       set_business_hours: { Args: { p_hours: Json }; Returns: undefined };
       stats_barber_timezone: { Args: Record<PropertyKey, never>; Returns: string };
+      stats_client_value: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          client_id: string;
+          first_visit: string;
+          full_name: string;
+          last_visit: string;
+          median_interval_days: number;
+          phone_e164: string;
+          revenue: number;
+          visits: number;
+        }[];
+      };
+      stats_clients_monthly: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          month: string;
+          new_clients: number;
+          returning_clients: number;
+        }[];
+      };
       stats_daily: {
         Args: { p_from: string; p_to: string };
         Returns: {
@@ -612,6 +636,7 @@ export type Database = {
           completed: number;
           day: string;
           expected_revenue: number;
+          no_show_revenue: number;
           no_shows: number;
           revenue: number;
         }[];
@@ -652,6 +677,15 @@ export type Database = {
           name: string;
           revenue: number;
           service_id: string;
+        }[];
+      };
+      stats_visit_rhythm: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          clients: number;
+          median_days: number;
+          p25_days: number;
+          p75_days: number;
         }[];
       };
       stats_weekday_hour: {

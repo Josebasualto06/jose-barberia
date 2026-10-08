@@ -77,9 +77,9 @@ describe("stats_daily", () => {
       tx.query<Record<string, unknown>>("select * from public.stats_daily($1, $2)", [MONDAY, "2025-10-08"]),
     );
     expect(result.rows.map((row) => ({ ...row, day: String(row.day instanceof Date ? row.day.toISOString().slice(0, 10) : row.day) }))).toEqual([
-      { day: MONDAY, appointments: 2, completed: 2, no_shows: 0, cancelled: 1, revenue: 22000, expected_revenue: 0 },
-      { day: "2025-10-07", appointments: 0, completed: 0, no_shows: 1, cancelled: 0, revenue: 0, expected_revenue: 0 },
-      { day: "2025-10-08", appointments: 0, completed: 0, no_shows: 0, cancelled: 0, revenue: 0, expected_revenue: 0 },
+      { day: MONDAY, appointments: 2, completed: 2, no_shows: 0, cancelled: 1, revenue: 22000, expected_revenue: 0, no_show_revenue: 0 },
+      { day: "2025-10-07", appointments: 0, completed: 0, no_shows: 1, cancelled: 0, revenue: 0, expected_revenue: 0, no_show_revenue: 10000 },
+      { day: "2025-10-08", appointments: 0, completed: 0, no_shows: 0, cancelled: 0, revenue: 0, expected_revenue: 0, no_show_revenue: 0 },
     ]);
   });
 
