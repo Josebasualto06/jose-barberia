@@ -5,10 +5,12 @@
 
 ## Qué es
 
-App web para **un solo barbero** (José, Chile): agenda citas, gestiona clientes, recibe
-reservas online desde un link público y ve estadísticas/ML de **su propio** negocio.
-**No es un SaaS multi-barbero.** Reemplaza a una app Flask local que sigue en la raíz del
-repo como referencia (sus datos son de prueba, no reales).
+App web para **barberos independientes: 1 cuenta = 1 barbero** (sin barberías con empleados ni roles).
+Agenda citas, gestiona clientes, recibe reservas online desde un link público y ve estadísticas/ML
+de **su propio** negocio. Hoy la usa solo José (Chile) y los registros están cerrados; abrirlos a otros
+barberos es una fase futura (ver tabla). Por eso **nada puede suponer un único barbero**: todo se
+resuelve por `barber_id` / slug. Reemplazó a una app Flask local, retirada el 2026-10-08
+(queda en el historial de git; sus datos eran de prueba).
 
 Interlocutor: José. Responder **en español**, explicando cada paso y el porqué (estilo CTO).
 
@@ -21,17 +23,15 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 │   ├── migrations/            ← SQL versionado (init → … → 20261008120000_stats_v2.sql)
 │   └── templates/confirmation.html  ← email con token_hash
 ├── web/                       ← app Next.js (todo el código nuevo vive aquí)
-│   ├── src/app/(auth)/        ← login, signup, actions.ts (Server Actions)
+│   ├── src/app/(auth)/        ← login, actions.ts (Server Actions)
 │   ├── src/app/app/           ← área protegida (/app)
 │   ├── src/app/auth/confirm/  ← route handler de confirmación de email
-│   ├── src/lib/supabase/      ← client.ts | server.ts | admin.ts | proxy.ts | database.types.ts
+│   ├── src/lib/supabase/      ← server.ts | admin.ts | proxy.ts | database.types.ts
 │   ├── src/lib/validation/    ← esquemas zod compartidos cliente/servidor
 │   ├── src/proxy.ts           ← Next 16: reemplaza a middleware.ts
 │   ├── scripts/               ← db.mts (push/types), verify-rls.mts (e2e)
 │   └── tests/                 ← db/ (PGlite + shim Supabase), unit/
-├── app.py, routes/, models.py, ml/, templates/, static/   ← Flask LEGADO, no modificar
-├── CONTEXTO_PROYECTO.md       ← análisis del Flask legado (histórico)
-└── data-science/, scripts/migrate_sqlite/   ← aún no existen (Fases 6 y 9)
+└── data-science/              ← aún no existe (Fase 9)
 ```
 
 ## Stack y versiones (verificadas)
@@ -182,11 +182,14 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
 | 3 | Clientes: E.164, foto en Storage (tipo real y tamaño), favoritos | ✅ aprobada; auditoría con e2e en navegador |
 | 4 | Agenda diaria/semanal, CRUD de citas, horas libres (incluye test de cambio de horario de Chile) | ✅ aprobada; José la usa desde el celular por Wi-Fi |
 | 5 | `/reservar/[slug]`: Turnstile, consentimiento, rate limiting, link por `public_token` | — |
-| 6 | Migración desde SQLite (`scripts/migrate_sqlite`, dry-run, idempotente, fusiona duplicados) | — |
+| 6 | Migración desde SQLite | ❌ descartada: la Flask solo tenía datos de prueba (José, 2026-10-08) |
 | 7 | Dashboard con métricas en SQL (GROUP BY) + Recharts | ✅ adelantada (antes de la 5) a pedido de José: `/app/estadisticas` + ideas por reglas + cuenta demo; v2: meta del mes, ingreso por hora abierta, perdido por inasistencias, mejores clientes 80/20 + alerta VIP, nuevos vs recurrentes |
 | 8 | Recordatorios WhatsApp 24 h / 2 h con Vercel Cron, idempotentes | — |
 | 9 | Data Science en `data-science/` (baselines, split temporal, `ml_runs.promoted`) | — |
 | 10 | Deploy en Vercel, RLS en prod, backups, monitoreo | — |
+| 11 | Abrir a otros barberos: registro + onboarding, SMTP propio, cobro (Mercado Pago/Flow), Vercel/Supabase pagados, términos y privacidad (Ley 21.719) | — futura |
+
+Ideas heredadas de la Flask aún sin fase: exportar citas/clientes a CSV y reporte mensual en PDF.
 
 ### Pendientes inmediatos (antes de la Fase 2)
 - ✅ Proyecto Supabase en **São Paulo (sa-east-1)**; `.env.local` completo; Auth configurado en el panel.

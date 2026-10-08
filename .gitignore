@@ -2,11 +2,8 @@
 __pycache__/
 *.py[cod]
 *.log
-instance/*.db
-instance/secret.key
-backups/*
-!backups/.gitkeep
-exports/*
-uploads/clientes/*
-!exports/.gitkeep
-!uploads/clientes/.gitkeep
+# Restos de la app Flask retirada (datos de prueba fuera de git): borrar las carpetas a mano.
+instance/
+backups/
+exports/
+uploads/

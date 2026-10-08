@@ -1,8 +1,6 @@
 import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
 
-export const DEFAULT_TIMEZONE = "America/Santiago";
-
 /** 0 = domingo, igual que la BD y Date.getDay(). */
 export const WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"] as const;
 /** Orden de presentación: la semana del barbero empieza el lunes. */

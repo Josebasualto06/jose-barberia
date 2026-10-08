@@ -37,6 +37,3 @@ export const signupSchema = z
     path: ["confirmPassword"],
     message: "Las contraseñas no coinciden.",
   });
-
-export type LoginInput = z.input<typeof loginSchema>;
-export type SignupInput = z.input<typeof signupSchema>;
