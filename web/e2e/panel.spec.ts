@@ -236,6 +236,14 @@ test("recorrido completo del panel en el celular", async ({ page }) => {
     await expect(page.getByRole("table", { name: "Ingresos" })).toBeVisible();
   });
 
+  await test.step("estadísticas: fijar la meta del mes muestra el avance", async () => {
+    await page.getByLabel("Meta de ingresos del mes").fill("1.500.000");
+    await page.getByRole("button", { name: "Guardar" }).click();
+    await expectToast(page, "Meta guardada.");
+    await expect(page.getByText("Meta del mes: $1.500.000")).toBeVisible();
+    await expect(page.getByRole("progressbar", { name: "Avance de la meta" })).toBeVisible();
+  });
+
   await test.step("logout", async () => {
     await page.getByRole("button", { name: "Cerrar sesión" }).click();
     await expect(page).toHaveURL(/\/login$/);

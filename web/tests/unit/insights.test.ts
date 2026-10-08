@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildInsights, lostClients, type OverdueRow, overdueClients, THRESHOLDS, type WeekdayHourRow } from "@/lib/insights";
+import { buildInsights, lostClients, type OverdueRow, overdueClients, sampleLabel, THRESHOLDS, type WeekdayHourRow } from "@/lib/insights";
 
 function slot(overrides: Partial<WeekdayHourRow>): WeekdayHourRow {
   return { weekday: 4, hour: 18, days: 8, appointments: 0, completed: 0, no_shows: 0, revenue: 0, available_minutes: 480, booked_minutes: 0, ...overrides };
@@ -93,9 +93,30 @@ describe("buildInsights", () => {
     expect(general[0]?.confidence).toBe("baja");
   });
 
+  it("alerta primero si uno de los mejores clientes está atrasado (aunque ya cuente como perdido)", () => {
+    const rows = [overdue({ client_id: "vip", full_name: "Matías Rojas", ratio: 5, days_since: 100 }), overdue({ client_id: "otro" })];
+    const insights = buildInsights({ weekdayHour: [], overdue: rows, weeks: 0, topClientIds: new Set(["vip"]) });
+    expect(insights[0]).toMatchObject({ id: "vip-atrasado", tone: "alerta", title: "Uno de tus mejores clientes está atrasado" });
+    expect(insights[0]?.detail).toContain("Matías (lleva 100 días)");
+  });
+
+  it("sin mejores clientes atrasados no hay alerta VIP", () => {
+    const insights = buildInsights({ weekdayHour: [], overdue: [overdue({ client_id: "otro" })], weeks: 0, topClientIds: new Set(["vip"]) });
+    expect(insights.some((insight) => insight.id === "vip-atrasado")).toBe(false);
+  });
+
   it("mejor día solo con al menos 4 semanas de datos", () => {
     const rows = [slot({ weekday: 6, revenue: 300000, available_minutes: 0 }), slot({ weekday: 2, revenue: 100000, available_minutes: 0 })];
     expect(buildInsights({ weekdayHour: rows, overdue: [], weeks: 3 })).toEqual([]);
     expect(buildInsights({ weekdayHour: rows, overdue: [], weeks: 4 })[0]?.title).toBe("Tu mejor día es el sábado: 75% de tus ingresos");
+  });
+});
+
+describe("sampleLabel", () => {
+  it("usa singular con 1 y la unidad correcta", () => {
+    expect(sampleLabel(1, "clientes")).toBe("1 cliente");
+    expect(sampleLabel(22, "clientes")).toBe("22 clientes");
+    expect(sampleLabel(1, "horas")).toBe("1 hora abierta");
+    expect(sampleLabel(1200, "citas")).toBe("1.200 citas");
   });
 });

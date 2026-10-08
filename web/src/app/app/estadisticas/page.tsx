@@ -5,7 +5,7 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getBarber, requireBarber } from "@/lib/auth/require-barber";
-import type { Insight } from "@/lib/insights";
+import { type Insight, sampleLabel } from "@/lib/insights";
 import { formatCLP } from "@/lib/money";
 import { delta, type Kpi, parsePeriod, PERIOD_OPTIONS, PERIODS, type Period } from "@/lib/periods";
 import { loadStats } from "@/lib/stats";
@@ -14,7 +14,8 @@ import { cn } from "@/lib/utils";
 import { whatsappLink } from "@/lib/whatsapp";
 
 import { PageHeader } from "../page-header";
-import { ColumnChart, HorizontalBars } from "./charts";
+import { ColumnChart, HorizontalBars, StackedColumns } from "./charts";
+import { GoalCard } from "./goal-card";
 import { OccupancyHeatmap } from "./occupancy-heatmap";
 
 export const metadata: Metadata = { title: "Estadísticas · JB Barbería" };
@@ -36,17 +37,21 @@ function DeltaLabel({ kpi, upIsGood = true, short = false }: { kpi: Kpi; upIsGoo
   );
 }
 
-function StatTile({ label, value, kpi, upIsGood }: { label: string; value: string; kpi?: Kpi; upIsGood?: boolean }) {
+function StatTile({ label, value, kpi, upIsGood, hint }: { label: string; value: string; kpi?: Kpi; upIsGood?: boolean; hint?: string }) {
   return (
     <Card size="sm">
       <CardContent className="flex flex-col gap-1">
         <p className="text-xs text-muted-foreground">{label}</p>
         <p className="text-xl font-semibold">{value}</p>
         {kpi && <DeltaLabel kpi={kpi} upIsGood={upIsGood} short />}
+        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </CardContent>
     </Card>
   );
 }
+
+const MONTH_SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const monthLabel = (month: string) => `${MONTH_SHORT[Number(month.slice(5, 7)) - 1]} ${month.slice(2, 4)}`;
 
 const INSIGHT_ICON = { oportunidad: LightbulbIcon, alerta: TriangleAlertIcon, logro: TrophyIcon };
 const INSIGHT_LABEL = { oportunidad: "Oportunidad", alerta: "Atención", logro: "Bien" };
@@ -62,8 +67,7 @@ function InsightCard({ insight }: { insight: Insight }) {
           <p className="font-medium">{insight.title}</p>
           <p className="mt-1 text-sm text-muted-foreground">{insight.detail}</p>
           <p className="mt-2 text-xs text-muted-foreground">
-            Confianza {insight.confidence} · basado en {insight.sampleSize}{" "}
-            {insight.id === "por-volver" ? "clientes" : insight.id === "mejor-dia" ? "semanas" : insight.id.startsWith("inasistencias") ? "citas" : "horas abiertas"}
+            Confianza {insight.confidence} · basado en {sampleLabel(insight.sampleSize, insight.sampleUnit)}
           </p>
         </div>
       </CardContent>
@@ -107,7 +111,7 @@ export default async function StatsPage(props: PageProps<"/app/estadisticas">) {
   const period: Period = parsePeriod(periodo);
   const { supabase } = await requireBarber();
   const barber = await getBarber();
-  const stats = await loadStats(supabase, barber.timezone, period);
+  const stats = await loadStats(supabase, barber, period);
   const { kpis } = stats;
   const businessName = barber.business_name || "la barbería";
 
@@ -143,11 +147,23 @@ export default async function StatsPage(props: PageProps<"/app/estadisticas">) {
           </p>
         </section>
 
+        <GoalCard goal={stats.month.goal} monthRevenue={stats.month.revenue} />
+
         <div className="grid grid-cols-2 gap-3">
           <StatTile label="Cortes completados" value={String(kpis.completed.value)} kpi={kpis.completed} />
           <StatTile label="Ticket promedio" value={formatCLP(Math.round(kpis.avgTicket.value))} kpi={kpis.avgTicket} />
           <StatTile label="Ocupación" value={kpis.occupancy === null ? "—" : pct(kpis.occupancy)} />
           <StatTile label="Inasistencias" value={pct(kpis.noShowRate.value)} kpi={kpis.noShowRate} upIsGood={false} />
+          <StatTile
+            label="Ingreso por hora abierta"
+            value={kpis.revenuePerOpenHour === null ? "—" : formatCLP(Math.round(kpis.revenuePerOpenHour / 100) * 100)}
+            hint="Ingresos ÷ horas de atención (horario menos bloqueos)"
+          />
+          <StatTile
+            label="Perdido por inasistencias"
+            value={formatCLP(kpis.lostToNoShows.amount)}
+            hint={`${kpis.lostToNoShows.count} cita${kpis.lostToNoShows.count === 1 ? "" : "s"} sin asistir en el período`}
+          />
         </div>
 
         <section aria-labelledby="ideas">
@@ -234,6 +250,67 @@ export default async function StatsPage(props: PageProps<"/app/estadisticas">) {
                 />
               </>
             )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Tus mejores clientes</CardTitle>
+            <CardDescription>
+              {stats.pareto
+                ? `El ${pct(stats.pareto.topCount / stats.pareto.clients)} de tus clientes (${stats.pareto.topCount} de ${stats.pareto.clients}) te genera el ${pct(stats.pareto.topShare)} de tus ingresos.`
+                : "Con al menos 10 clientes con visitas verás qué parte de tus ingresos viene de tus mejores clientes."}{" "}
+              Todo tu historial.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {stats.topClients.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Aún no hay visitas completadas.</p>
+            ) : (
+              <ol className="flex flex-col divide-y">
+                {stats.topClients.map((client, index) => (
+                  <li key={client.clientId} className="flex items-center gap-3 py-2.5">
+                    <span className="w-5 shrink-0 text-right text-sm tabular-nums text-muted-foreground">{index + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/app/clientes/${client.clientId}`} className="truncate font-medium hover:underline">
+                        {client.fullName}
+                      </Link>
+                      <p className="text-sm text-muted-foreground">
+                        {client.visits} visita{client.visits === 1 ? "" : "s"}
+                        {client.medianInterval !== null && ` · cada ~${Math.round(client.medianInterval)} días`}
+                        {client.late && client.daysSince !== null && ` · atrasado (${client.daysSince} días)`}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-sm font-medium tabular-nums">{formatCLP(client.revenue)}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Clientes nuevos y recurrentes</CardTitle>
+            <CardDescription>
+              Por mes · nuevo = su primera visita fue ese mes
+              {stats.clientsMonthly.at(-1)?.partial && " · el último mes va en curso"}
+              {stats.rhythm &&
+                ` · tu cliente típico vuelve cada ${Math.round(stats.rhythm.median)} días (la mitad, entre ${Math.round(stats.rhythm.p25)} y ${Math.round(stats.rhythm.p75)})`}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <StackedColumns
+              data={stats.clientsMonthly.map((row) => ({ label: monthLabel(row.month), base: row.returning, top: row.newClients }))}
+              baseLabel="Recurrentes"
+              topLabel="Nuevos"
+              ariaLabel="Clientes nuevos y recurrentes por mes"
+            />
+            <DataTable
+              caption="Clientes por mes"
+              columns={["Mes", "Nuevos", "Recurrentes"]}
+              rows={stats.clientsMonthly.map((row) => [`${monthLabel(row.month)}${row.partial ? " (en curso)" : ""}`, row.newClients, row.returning])}
+            />
           </CardContent>
         </Card>
 

@@ -39,8 +39,22 @@ export type Insight = {
   title: string;
   detail: string;
   sampleSize: number;
+  sampleUnit: SampleUnit;
   confidence: Confidence;
 };
+
+export type SampleUnit = "clientes" | "horas" | "citas" | "semanas";
+
+const SAMPLE_WORDS: Record<SampleUnit, [string, string]> = {
+  clientes: ["cliente", "clientes"],
+  horas: ["hora abierta", "horas abiertas"],
+  citas: ["cita", "citas"],
+  semanas: ["semana", "semanas"],
+};
+
+export function sampleLabel(size: number, unit: SampleUnit): string {
+  return `${new Intl.NumberFormat("es-CL").format(size)} ${SAMPLE_WORDS[unit][size === 1 ? 0 : 1]}`;
+}
 
 export const THRESHOLDS = {
   /** Retraso respecto al intervalo habitual para considerar "por volver". */
@@ -87,13 +101,22 @@ function overdueConfidence(rows: OverdueRow[]): Confidence {
   return rows.some((row) => row.basis === "personal") ? "media" : "baja";
 }
 
-type Window = { weekday: number; from: number; to: number; occupancy: number; minutes: number };
+type Window = {
+  weekday: number;
+  from: number;
+  to: number;
+  occupancy: number;
+  minutes: number;
+};
 
 /** Une horas contiguas del mismo día que cumplen la condición (ej. 18 y 19 -> "18–20 h"). */
 function windows(rows: WeekdayHourRow[], matches: (occupancy: number) => boolean): Window[] {
   const eligible = rows
     .filter((row) => row.available_minutes >= THRESHOLDS.slotMinMinutes)
-    .map((row) => ({ ...row, occupancy: row.booked_minutes / row.available_minutes }))
+    .map((row) => ({
+      ...row,
+      occupancy: row.booked_minutes / row.available_minutes,
+    }))
     .filter((row) => matches(row.occupancy))
     .sort((a, b) => a.weekday - b.weekday || a.hour - b.hour);
 
@@ -106,7 +129,13 @@ function windows(rows: WeekdayHourRow[], matches: (occupancy: number) => boolean
       last.minutes = minutes;
       last.to = row.hour + 1;
     } else {
-      result.push({ weekday: row.weekday, from: row.hour, to: row.hour + 1, occupancy: row.occupancy, minutes: row.available_minutes });
+      result.push({
+        weekday: row.weekday,
+        from: row.hour,
+        to: row.hour + 1,
+        occupancy: row.occupancy,
+        minutes: row.available_minutes,
+      });
     }
   }
   return result;
@@ -114,8 +143,33 @@ function windows(rows: WeekdayHourRow[], matches: (occupancy: number) => boolean
 
 const slotConfidence = (minutes: number): Confidence => (minutes >= 12 * 60 ? "alta" : minutes >= 6 * 60 ? "media" : "baja");
 
-export function buildInsights(input: { weekdayHour: WeekdayHourRow[]; overdue: OverdueRow[]; weeks: number }): Insight[] {
+export function buildInsights(input: {
+  weekdayHour: WeekdayHourRow[];
+  overdue: OverdueRow[];
+  weeks: number;
+  /** El 20% de clientes que más gasta: si alguno se atrasa, merece un mensaje personal. */
+  topClientIds?: ReadonlySet<string>;
+}): Insight[] {
   const insights: Insight[] = [];
+
+  // Incluye a "perdidos" (hasta un año): por un cliente top sí vale la pena insistir.
+  const vipLate = input.overdue.filter(
+    (row) => input.topClientIds?.has(row.client_id) && row.ratio >= THRESHOLDS.overdueRatio && row.days_since <= 365,
+  );
+  if (vipLate.length > 0) {
+    insights.push({
+      id: "vip-atrasado",
+      tone: "alerta",
+      title: `${vipLate.length === 1 ? "Uno de tus mejores clientes está atrasado" : `${vipLate.length} de tus mejores clientes están atrasados`}`,
+      detail: `${vipLate
+        .slice(0, 3)
+        .map((row) => `${row.full_name.split(" ")[0]} (lleva ${row.days_since} días)`)
+        .join(", ")}. Son los que más aportan: escríbeles personalmente.`,
+      sampleSize: vipLate.length,
+      sampleUnit: "clientes",
+      confidence: overdueConfidence(vipLate),
+    });
+  }
 
   const overdue = overdueClients(input.overdue);
   if (overdue.length > 0) {
@@ -126,6 +180,7 @@ export function buildInsights(input: { weekdayHour: WeekdayHourRow[]; overdue: O
       title: `${overdue.length} cliente${overdue.length === 1 ? "" : "s"} pasaron su frecuencia habitual`,
       detail: `${names.join(", ")}${overdue.length > 3 ? " y otros" : ""} ya deberían haber vuelto según su ritmo. Escríbeles para agendar.`,
       sampleSize: overdue.length,
+      sampleUnit: "clientes",
       confidence: overdueConfidence(overdue),
     });
   }
@@ -140,6 +195,7 @@ export function buildInsights(input: { weekdayHour: WeekdayHourRow[]; overdue: O
       title: `${WEEKDAYS[window.weekday]} ${hourRange(window.from, window.to)}: ${pct(window.occupancy)} ocupado`,
       detail: "Hay más demanda que horas. Podrías subir el precio en esa franja o abrir más horas cerca.",
       sampleSize: Math.round(window.minutes / 60),
+      sampleUnit: "horas",
       confidence: slotConfidence(window.minutes),
     });
   }
@@ -154,12 +210,16 @@ export function buildInsights(input: { weekdayHour: WeekdayHourRow[]; overdue: O
       title: `${WEEKDAYS[window.weekday]} ${hourRange(window.from, window.to)}: solo ${pct(window.occupancy)} ocupado`,
       detail: "Horas flojas: ideales para una promoción o para atender clientes nuevos.",
       sampleSize: Math.round(window.minutes / 60),
+      sampleUnit: "horas",
       confidence: slotConfidence(window.minutes),
     });
   }
 
   const totals = input.weekdayHour.reduce(
-    (sum, row) => ({ appointments: sum.appointments + row.appointments + row.no_shows, noShows: sum.noShows + row.no_shows }),
+    (sum, row) => ({
+      appointments: sum.appointments + row.appointments + row.no_shows,
+      noShows: sum.noShows + row.no_shows,
+    }),
     { appointments: 0, noShows: 0 },
   );
   if (totals.appointments >= THRESHOLDS.noShowMinAppointments && totals.noShows > 0) {
@@ -167,10 +227,17 @@ export function buildInsights(input: { weekdayHour: WeekdayHourRow[]; overdue: O
     const byDay = new Map<number, { appointments: number; noShows: number }>();
     for (const row of input.weekdayHour) {
       const day = byDay.get(row.weekday) ?? { appointments: 0, noShows: 0 };
-      byDay.set(row.weekday, { appointments: day.appointments + row.appointments + row.no_shows, noShows: day.noShows + row.no_shows });
+      byDay.set(row.weekday, {
+        appointments: day.appointments + row.appointments + row.no_shows,
+        noShows: day.noShows + row.no_shows,
+      });
     }
     const worst = [...byDay.entries()]
-      .map(([weekday, day]) => ({ weekday, ...day, rate: day.appointments ? day.noShows / day.appointments : 0 }))
+      .map(([weekday, day]) => ({
+        weekday,
+        ...day,
+        rate: day.appointments ? day.noShows / day.appointments : 0,
+      }))
       .filter((day) => day.noShows >= THRESHOLDS.noShowMinCases && day.rate >= overall * THRESHOLDS.noShowFactor)
       .sort((a, b) => b.rate - a.rate)[0];
     if (worst) {
@@ -180,6 +247,7 @@ export function buildInsights(input: { weekdayHour: WeekdayHourRow[]; overdue: O
         title: `Los ${WEEKDAYS[worst.weekday].toLowerCase()} faltan más: ${pct(worst.rate)} vs ${pct(overall)} general`,
         detail: "Confirma esas citas por WhatsApp el día anterior.",
         sampleSize: worst.appointments,
+        sampleUnit: "citas",
         confidence: worst.appointments >= 40 ? "alta" : worst.appointments >= 20 ? "media" : "baja",
       });
     }
@@ -197,6 +265,7 @@ export function buildInsights(input: { weekdayHour: WeekdayHourRow[]; overdue: O
         title: `Tu mejor día es el ${WEEKDAYS[bestDay].toLowerCase()}: ${pct(bestRevenue / total)} de tus ingresos`,
         detail: "Protege ese día: evita bloquearlo y asegura que tus mejores horas estén abiertas.",
         sampleSize: input.weeks,
+        sampleUnit: "semanas",
         confidence: input.weeks >= 12 ? "alta" : "media",
       });
     }

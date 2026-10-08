@@ -14,6 +14,9 @@ const TOKENS = {
   muted: "#898781",
   ink: "#0b0b0b",
   cursor: "rgba(11, 11, 11, 0.04)",
+  /** Segunda serie categórica (validada junto al azul: ΔE daltonismo 24,7). */
+  series2: "#eb6834",
+  surface: "#ffffff",
 };
 
 export type ValueFormat = "clp" | "count";
@@ -104,6 +107,59 @@ export function HorizontalBars({ data, format, ariaLabel }: HorizontalBarsProps)
           </Bar>
         </BarChart>
       </ResponsiveContainer>
+    </div>
+  );
+}
+
+type StackedProps = {
+  data: { label: string; base: number; top: number }[];
+  baseLabel: string;
+  topLabel: string;
+  ariaLabel: string;
+};
+
+type StackedTooltipProps = { active?: boolean; payload?: ReadonlyArray<{ value?: unknown; name?: unknown }>; label?: unknown };
+
+function StackedTooltip({ active, payload, label }: StackedTooltipProps) {
+  if (!active || !payload?.length) return null;
+  return (
+    <div className="rounded-md border bg-popover px-2.5 py-1.5 text-xs shadow-sm">
+      <p className="text-muted-foreground">{String(label)}</p>
+      {payload.map((item) => (
+        <p key={String(item.name)} className="tabular-nums text-foreground">
+          {String(item.name)}: <span className="font-medium">{Number(item.value)}</span>
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** Dos series apiladas (base abajo, top arriba) con separación de 2px en el color del fondo y leyenda. */
+export function StackedColumns({ data, baseLabel, topLabel, ariaLabel }: StackedProps) {
+  return (
+    <div className="flex flex-col gap-2">
+      <ul className="flex gap-4 text-xs text-muted-foreground" aria-label="Leyenda">
+        <li className="flex items-center gap-1.5">
+          <span className="inline-block size-3 rounded-sm" style={{ background: TOKENS.series }} aria-hidden />
+          {baseLabel}
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span className="inline-block size-3 rounded-sm" style={{ background: TOKENS.series2 }} aria-hidden />
+          {topLabel}
+        </li>
+      </ul>
+      <div role="img" aria-label={ariaLabel} className="h-56 w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 12, right: 4, bottom: 0, left: 0 }}>
+            <CartesianGrid vertical={false} stroke={TOKENS.grid} strokeWidth={1} />
+            <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={{ stroke: TOKENS.axis }} />
+            <YAxis tick={axisTick} tickLine={false} axisLine={false} width={32} allowDecimals={false} />
+            <Tooltip cursor={{ fill: TOKENS.cursor }} content={(props) => <StackedTooltip {...props} />} />
+            <Bar dataKey="base" name={baseLabel} stackId="clientes" fill={TOKENS.series} stroke={TOKENS.surface} strokeWidth={2} maxBarSize={24} isAnimationActive={false} />
+            <Bar dataKey="top" name={topLabel} stackId="clientes" fill={TOKENS.series2} stroke={TOKENS.surface} strokeWidth={2} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 }
