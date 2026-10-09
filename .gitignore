@@ -1,9 +1,5 @@
+# Python (data-science/, Fase 9)
 .venv/
 __pycache__/
 *.py[cod]
 *.log
-# Restos de la app Flask retirada (datos de prueba fuera de git): borrar las carpetas a mano.
-instance/
-backups/
-exports/
-uploads/
