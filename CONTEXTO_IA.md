@@ -62,7 +62,7 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 | `npm run db:push -- --dry-run` | Muestra migraciones pendientes contra Supabase Cloud |
 | `npm run db:push` | Aplica migraciones (usa `SUPABASE_DB_URL`, redacta la contraseña) |
 | `npm run db:types` | Regenera `database.types.ts` desde la BD real |
-| `npm run db:verify -- --yes` | E2E contra Supabase real: 2 cuentas, acceso cruzado, anon, 10 reservas simultáneas |
+| `npm run db:verify -- --yes` | E2E contra Supabase real: 2 cuentas, acceso cruzado, anon, RPC de reserva pública cerrada, 10 reservas simultáneas (11 checks) |
 | `npm run create-owner` | Crea la cuenta única del barbero (terminal interactiva) |
 | `npm run seed-demo -- --yes` | Borra y recrea la cuenta DEMO (`demo@jb-barberia.example`) con ~700 citas ficticias realistas; imprime la contraseña. Nunca toca la cuenta real |
 
@@ -93,6 +93,11 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
 - RLS activo en **todas** las tablas (`(select auth.uid())` en las políticas).
 - `anon` **sin ningún privilegio**. Lo público (reserva, link de cita) pasa por
   Server Actions/Route Handlers que validan slug o `public_token` y usan `admin.ts`.
+- **Con `admin.ts` no hay RLS: toda consulta filtra `barber_id` explícito** (ver `src/lib/agenda.ts`).
+  Las funciones `book_public_appointment`, `cancel_public_appointment` y `register_booking_attempt`
+  solo las ejecuta `service_role` (revocadas a `anon` y `authenticated`).
+- Ojo: los default privileges de Supabase dan `EXECUTE` a `authenticated` en funciones nuevas;
+  revocarlo explícitamente si la función no es para el barbero.
 - Se revocó `EXECUTE` de todas las funciones de `public` (Supabase expone funciones como RPC).
   **Toda función nueva necesita `grant execute` explícito** si la usa `authenticated`.
 - `TRUNCATE` revocado (RLS no lo cubre).
@@ -131,7 +136,16 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
 - Búsquedas en `.or()` de PostgREST: siempre pasar el texto por `sanitizeSearch()`.
 - Navegación del panel: Hoy, Agenda, Clientes, Ajustes (hub).
 - **Horas libres: siempre `computeFreeSlots()` (`src/lib/availability.ts`)**, vía `freeSlotsFor()` (`src/lib/agenda.ts`).
-  Para la reserva pública usar `publicBooking: true` (aplica anticipación mínima/máxima). La BD (`23P01`) es el árbitro final.
+  Para la reserva pública usar `publicBooking: true` (anticipación mínima/máxima, solo servicios activos). La BD (`23P01`) es el árbitro final.
+- **Reserva pública** (`/reservar/[slug]`, `/cita/[token]`, `src/lib/public-booking.ts`), en este orden:
+  zod → Turnstile → `register_booking_attempt` (10/h por IP+barbero, IP como HMAC, filas de 24 h) →
+  la hora debe estar en `freeSlotsFor(publicBooking)` (horario y bloqueos no los ve la exclusion) →
+  RPC `book_public_appointment` (cliente + cita en una transacción). **Un cliente existente nunca se
+  modifica desde el formulario público**; si el nombre no coincide queda en las notas de la cita.
+  Turnstile: `TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET_KEY` (sin `NEXT_PUBLIC_`: el server pasa la site key
+  como prop). Vacías en dev = claves de prueba de Cloudflare; vacías en producción = reserva desactivada.
+  `/cita/[token]`: el token es la credencial (noindex, `no-referrer`); cancela en la BD respetando
+  `cancellation_notice_hours`.
 - Citas: el precio se congela al crear (trigger). Para ingresos/contadores usar solo estados activos
   (`pendiente/confirmada/completada`); canceladas y `no_show` no suman. Mismo criterio en todas las pantallas.
 - Formularios con estado: envolver en `<FormFieldset>` (`src/components/form-fieldset.tsx`), que deshabilita
@@ -181,7 +195,7 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
 | 2 | Configuración del negocio (horarios, bloqueos, slug, buffer) y CRUD de servicios | ✅ aprobada por José |
 | 3 | Clientes: E.164, foto en Storage (tipo real y tamaño), favoritos | ✅ aprobada; auditoría con e2e en navegador |
 | 4 | Agenda diaria/semanal, CRUD de citas, horas libres (incluye test de cambio de horario de Chile) | ✅ aprobada; José la usa desde el celular por Wi-Fi |
-| 5 | `/reservar/[slug]`: Turnstile, consentimiento, rate limiting, link por `public_token` | — |
+| 5 | `/reservar/[slug]`: Turnstile, consentimiento, rate limiting, link por `public_token` | ✅ entregada 2026-10-08, falta aprobación de José. Incluye .ics, aviso de privacidad y "Reservas web por confirmar" en Hoy |
 | 6 | Migración desde SQLite | ❌ descartada: la Flask solo tenía datos de prueba (José, 2026-10-08) |
 | 7 | Dashboard con métricas en SQL (GROUP BY) + Recharts | ✅ adelantada (antes de la 5) a pedido de José: `/app/estadisticas` + ideas por reglas + cuenta demo; v2: meta del mes, ingreso por hora abierta, perdido por inasistencias, mejores clientes 80/20 + alerta VIP, nuevos vs recurrentes |
 | 8 | Recordatorios WhatsApp 24 h / 2 h con Vercel Cron, idempotentes | — |
@@ -199,12 +213,18 @@ Ideas heredadas de la Flask aún sin fase: exportar citas/clientes a CSV y repor
 - ✅ Registros desactivados en Supabase (`disable_signup: true`) y `/signup` eliminado de la app.
 - ✅ Fase 4: crear un bloqueo que choca con citas avisa cuáles.
 1. Antes de producción: SMTP propio (p. ej. Resend) para recuperar contraseña; revisar Logs → Auth.
-3. Clientes con citas no se pueden borrar (FK). Si se pide derecho de supresión (Ley 19.628),
+2. Antes de producción: claves reales de Turnstile (Cloudflare, con el dominio de Vercel) y revisar el
+   aviso de privacidad (`/reservar/[slug]/privacidad`) con un abogado.
+3. Clientes con citas no se pueden borrar (FK). El aviso de privacidad ofrece eliminación: al primer pedido de supresión (Ley 19.628),
    implementar anonimización (nombre/teléfono/notas/foto) conservando las citas para estadísticas.
 4. Borrar la cuenta de un barbero no borra sus fotos en Storage (no hay FK): limpiar por carpeta.
 
 Nota: en desarrollo Next registra los argumentos de Server Actions; está desactivado con
 `logging.serverFunctions: false` en `next.config.ts`. No reactivarlo (filtra contraseñas/PII).
+
+### Herramientas
+- `knip` (`npx knip`) detecta código sin uso, pero marca `prettier` y `supabase` como devDependencies
+  sin uso: es falso positivo, `scripts/db.mts` los ejecuta por ruta. No desinstalarlos.
 
 ### Deuda técnica menor
 - `time_subtype_diff` y `timemultirange` aparecen en `Functions` de la API: moverlas (con el tipo
