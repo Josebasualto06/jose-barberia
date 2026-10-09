@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import type { AgendaAppointment } from "@/lib/agenda";
 import { formatCLP } from "@/lib/money";
-import { formatTime } from "@/lib/time";
+import { formatLocalDate, formatTime, utcToZonedParts } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 import { StatusBadge } from "./status-badge";
@@ -15,7 +15,9 @@ function serviceEnd(appointment: AgendaAppointment): Date {
   return new Date(new Date(appointment.starts_at).getTime() + duration * MINUTE);
 }
 
-export function AppointmentCard({ appointment, timeZone }: { appointment: AgendaAppointment; timeZone: string }) {
+type Props = { appointment: AgendaAppointment; timeZone: string; /** Para listas de varios días (reservas web por confirmar). */ showDate?: boolean };
+
+export function AppointmentCard({ appointment, timeZone, showDate = false }: Props) {
   const inactive = appointment.status === "cancelada" || appointment.status === "no_show";
   return (
     <Link
@@ -26,8 +28,13 @@ export function AppointmentCard({ appointment, timeZone }: { appointment: Agenda
       )}
     >
       <div className="w-14 shrink-0 text-center">
+        {showDate && (
+          <p className="text-xs text-muted-foreground capitalize">
+            {formatLocalDate(utcToZonedParts(appointment.starts_at, timeZone).date, { weekday: "short", day: "numeric" })}
+          </p>
+        )}
         <p className="font-semibold tabular-nums">{formatTime(appointment.starts_at, timeZone)}</p>
-        <p className="text-xs text-muted-foreground tabular-nums">{formatTime(serviceEnd(appointment), timeZone)}</p>
+        {!showDate && <p className="text-xs text-muted-foreground tabular-nums">{formatTime(serviceEnd(appointment), timeZone)}</p>}
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{appointment.clients?.full_name ?? "Cliente"}</p>

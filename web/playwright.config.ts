@@ -37,5 +37,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}/login`,
     reuseExistingServer: Boolean(process.env.E2E_REUSE_SERVER),
     timeout: 60_000,
+    // Claves de prueba oficiales de Cloudflare: el widget aprueba solo, sin resolver desafíos.
+    env: { TURNSTILE_SITE_KEY: "1x00000000000000000000AA", TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA" },
   },
 });

@@ -106,6 +106,15 @@ export function BusinessForm({ defaultValues, siteUrl }: { defaultValues: Busine
               >
                 Sugerir desde el nombre
               </Button>
+              {/* El link guardado, no lo que se está escribiendo: un slug sin guardar daría 404. */}
+              <a
+                href={`/reservar/${defaultValues.slug}`}
+                target="_blank"
+                rel="noreferrer"
+                className="self-start text-sm underline underline-offset-2"
+              >
+                Ver mi página de reservas
+              </a>
             </FieldGroup>
           </CardContent>
         </Card>

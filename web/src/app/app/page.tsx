@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { loadAppointments } from "@/lib/agenda";
+import { loadAppointments, loadPendingWebBookings } from "@/lib/agenda";
 import { dayBoundsUtc } from "@/lib/availability";
 import { getBarber, requireBarber } from "@/lib/auth/require-barber";
 import { formatCLP } from "@/lib/money";
@@ -23,8 +23,9 @@ export default async function TodayPage() {
   const now = new Date();
   const today = utcToZonedParts(now, tz).date;
 
-  const [appointments, services, hours] = await Promise.all([
+  const [appointments, webPending, services, hours] = await Promise.all([
     loadAppointments(supabase, dayBoundsUtc(today, tz)),
+    loadPendingWebBookings(supabase, now),
     supabase.from("services").select("id", { count: "exact", head: true }).eq("active", true),
     supabase.from("business_hours").select("id", { count: "exact", head: true }),
   ]);
@@ -95,6 +96,18 @@ export default async function TodayPage() {
           </Card>
         ))}
       </div>
+
+      {webPending.length > 0 && (
+        <section>
+          <h2 className="mb-1 font-semibold">Reservas web por confirmar ({webPending.length})</h2>
+          <p className="mb-2 text-sm text-muted-foreground">Ábrelas para confirmarlas o escribirle al cliente.</p>
+          <div className="flex flex-col gap-2">
+            {webPending.map((appointment) => (
+              <AppointmentCard key={appointment.id} appointment={appointment} timeZone={tz} showDate />
+            ))}
+          </div>
+        </section>
+      )}
 
       {next && (
         <section>

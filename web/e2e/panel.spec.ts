@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { expect, type Page, test } from "@playwright/test";
+import { devices, expect, type Page, test } from "@playwright/test";
 
 import { addDaysToDate, utcToZonedParts, zonedToUtc } from "../src/lib/time";
 
@@ -57,7 +57,15 @@ async function expectToast(page: Page, text: string | RegExp) {
   await expect(page.locator("[data-sonner-toast]").filter({ hasText: text }).first()).toBeVisible();
 }
 
-test("recorrido completo del panel en el celular", async ({ page }) => {
+/** Formulario público de reserva, hasta que Turnstile entrega su token (claves de prueba). */
+async function fillBooking(page: Page, name: string, phone: string) {
+  await page.getByLabel("Nombre y apellido").fill(name);
+  await page.getByLabel("Celular", { exact: true }).fill(phone);
+  await page.getByLabel(/Acepto el aviso de privacidad/).check();
+  await expect(page.locator('input[name="cf-turnstile-response"]')).toHaveValue(/.+/, { timeout: 20_000 });
+}
+
+test("recorrido completo del panel en el celular", async ({ page, browser }, testInfo) => {
   const user = JSON.parse(readFileSync(E2E_STATE_FILE, "utf8")) as E2EUser;
   const errors = trackBrowserErrors(page);
   const unique = Date.now().toString(36);
@@ -224,6 +232,73 @@ test("recorrido completo del panel en el celular", async ({ page }) => {
     await page.getByRole("button", { name: "Agregar bloqueo" }).click();
     await expectToast(page, /hay 1 cita dentro: Cliente rival/);
   });
+
+  // Clientes del barbero: otro contexto, sin la sesión del panel.
+  const visitors = await browser.newContext({ ...devices["iPhone 13"], baseURL: testInfo.project.use.baseURL });
+  const visitor = await visitors.newPage();
+  errors.push(...trackBrowserErrors(visitor));
+  const bookingUrl = `/reservar/e2e-${unique}`;
+  const tuesday = addDaysToDate(monday, 1);
+  let appointmentPath = "";
+
+  await test.step("reserva pública: un link inexistente da 404 en español", async () => {
+    const response = await visitor.goto("/reservar/no-existe-e2e");
+    expect(response?.status()).toBe(404);
+    await expect(visitor.getByText("Página no encontrada")).toBeVisible();
+  });
+
+  await test.step("reserva pública: elegir día y hora sin sesión (servicio único ya elegido)", async () => {
+    await visitor.goto(bookingUrl);
+    await expect(visitor.getByRole("heading", { name: "Barbería E2E" })).toBeVisible();
+    await visitor.locator(`a[href*="fecha=${tuesday}"]`).click();
+    await visitor.getByRole("link", { name: "10:00", exact: true }).click();
+    await expect(visitor.getByRole("heading", { name: /Tus datos/ })).toBeVisible();
+  });
+
+  await test.step("reserva pública: dos personas piden la misma hora -> la segunda ve que se ocupó", async () => {
+    const rival = await visitors.newPage();
+    const rivalErrors = trackBrowserErrors(rival);
+    await rival.goto(visitor.url());
+    await fillBooking(visitor, "Cliente Web E2E", "9 4444 5555");
+    await fillBooking(rival, "Rival Web E2E", "9 6666 7777");
+    await visitor.getByRole("button", { name: "Reservar hora" }).click();
+    await expect(visitor).toHaveURL(/\/cita\/[0-9a-f-]{36}\?nueva=1$/);
+    await rival.getByRole("button", { name: "Reservar hora" }).click();
+    await expect(rival.getByText(/se acaba de ocupar|ya no está disponible/).first()).toBeVisible();
+    errors.push(...rivalErrors);
+    await rival.close();
+  });
+
+  await test.step("reserva pública: el link de la cita ofrece WhatsApp y calendario", async () => {
+    await expect(visitor.getByText(/Tu hora quedó reservada/)).toBeVisible();
+    await expect(visitor.getByText("Pendiente de confirmación")).toBeVisible();
+    await expect(visitor.getByRole("link", { name: /Avisar a Barbería E2E por WhatsApp/ })).toHaveAttribute(
+      "href",
+      /^https:\/\/wa\.me\/56987654321\?text=/,
+    );
+    appointmentPath = new URL(visitor.url()).pathname;
+    const ics = await visitor.request.get(`${appointmentPath}/calendario`);
+    expect(ics.headers()["content-type"]).toContain("text/calendar");
+    expect(await ics.text()).toContain("SUMMARY:Corte E2E en Barbería E2E");
+  });
+
+  await test.step("panel: la reserva web aparece en Hoy por confirmar", async () => {
+    await page.goto("/app");
+    await expect(page.getByText("Reservas web por confirmar (1)")).toBeVisible();
+    await expect(page.getByRole("link", { name: /10:00.*Cliente Web E2E.*Corte E2E.*web/ })).toBeVisible();
+  });
+
+  await test.step("reserva pública: el cliente cancela desde su link y la hora vuelve a quedar libre", async () => {
+    await visitor.goto(appointmentPath);
+    await visitor.getByRole("button", { name: "Cancelar mi hora" }).click();
+    await visitor.getByRole("button", { name: "Sí, cancelar" }).click();
+    await expect(visitor.getByText("Cancelada", { exact: true })).toBeVisible();
+    await visitor.goto(`${bookingUrl}?fecha=${tuesday}`);
+    await expect(visitor.getByRole("link", { name: "10:00", exact: true })).toBeVisible();
+    await page.goto("/app");
+    await expect(page.getByText(/Reservas web por confirmar/)).toHaveCount(0);
+  });
+  await visitors.close();
 
   await test.step("estadísticas: los tres períodos cargan con gráficos y tablas", async () => {
     for (const periodo of ["30", "90", "365"]) {
