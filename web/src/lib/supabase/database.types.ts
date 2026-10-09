@@ -136,6 +136,35 @@ export type Database = {
         };
         Relationships: [];
       };
+      booking_attempts: {
+        Row: {
+          barber_id: string;
+          created_at: string;
+          id: number;
+          ip_hash: string;
+        };
+        Insert: {
+          barber_id: string;
+          created_at?: string;
+          id?: never;
+          ip_hash: string;
+        };
+        Update: {
+          barber_id?: string;
+          created_at?: string;
+          id?: never;
+          ip_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "booking_attempts_barber_id_fkey";
+            columns: ["barber_id"];
+            isOneToOne: false;
+            referencedRelation: "barbers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       business_hours: {
         Row: {
           barber_id: string;
@@ -605,6 +634,27 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      book_public_appointment: {
+        Args: {
+          p_barber_id: string;
+          p_full_name: string;
+          p_marketing_consent: boolean;
+          p_phone_e164: string;
+          p_service_id: string;
+          p_starts_at: string;
+        };
+        Returns: string;
+      };
+      cancel_public_appointment: { Args: { p_token: string }; Returns: string };
+      register_booking_attempt: {
+        Args: {
+          p_barber_id: string;
+          p_ip_hash: string;
+          p_max_attempts: number;
+          p_window_minutes: number;
+        };
+        Returns: boolean;
+      };
       set_business_hours: { Args: { p_hours: Json }; Returns: undefined };
       stats_barber_timezone: { Args: Record<PropertyKey, never>; Returns: string };
       stats_client_value: {

@@ -28,6 +28,7 @@ const TABLES = [
   "ml_client_risk",
   "ml_noshow_scores",
   "ml_insights",
+  "booking_attempts",
 ] as const;
 
 function requiredEnv(name: string): string {
@@ -139,6 +140,25 @@ async function main() {
       if (!error) anonReadable.push(table);
     }
     check("la anon key no puede leer ninguna tabla", anonReadable.length === 0, anonReadable.join(", "));
+
+    // La reserva pública solo la ejecuta el servidor (service_role) tras validar Turnstile y la hora.
+    const directBooking = {
+      p_barber_id: b.id,
+      p_service_id: seedB.serviceId,
+      p_starts_at: "2030-01-09T13:00:00Z",
+      p_full_name: "Directo",
+      p_phone_e164: "+56944444444",
+      p_marketing_consent: false,
+    };
+    const [anonBook, barberBook] = await Promise.all([
+      anon.rpc("book_public_appointment", directBooking),
+      a.client.rpc("book_public_appointment", directBooking),
+    ]);
+    check(
+      "ni la anon key ni un barbero pueden llamar directo a la reserva pública",
+      anonBook.error?.code === "42501" && barberBook.error?.code === "42501",
+      `anon=${anonBook.error?.code ?? "ok"}, barbero=${barberBook.error?.code ?? "ok"}`,
+    );
 
     const attempts = await Promise.all(
       Array.from({ length: 10 }, () =>
