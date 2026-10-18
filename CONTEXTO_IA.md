@@ -1,6 +1,6 @@
 # Contexto para IA — JB Barbería
 
-> Lee esto antes de tocar código. Estado al 2026-10-08. Si algo aquí contradice
+> Lee esto antes de tocar código. Estado al 2026-10-18. Si algo aquí contradice
 > al código o a `git log`, manda el código; actualiza este archivo.
 
 ## Qué es
@@ -195,7 +195,8 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
 | 2 | Configuración del negocio (horarios, bloqueos, slug, buffer) y CRUD de servicios | ✅ aprobada por José |
 | 3 | Clientes: E.164, foto en Storage (tipo real y tamaño), favoritos | ✅ aprobada; auditoría con e2e en navegador |
 | 4 | Agenda diaria/semanal, CRUD de citas, horas libres (incluye test de cambio de horario de Chile) | ✅ aprobada; José la usa desde el celular por Wi-Fi |
-| 5 | `/reservar/[slug]`: Turnstile, consentimiento, rate limiting, link por `public_token` | ✅ entregada 2026-10-08, falta aprobación de José. Incluye .ics, aviso de privacidad y "Reservas web por confirmar" en Hoy |
+| 5 | `/reservar/[slug]`: Turnstile, consentimiento, rate limiting, link por `public_token` | ✅ aprobada por José (2026-10-18). Incluye .ics, aviso de privacidad y "Reservas web por confirmar" en Hoy |
+| 5b | **Privacidad (Ley 21.719, vigente desde 1-dic-2026)**: exportar/anonimizar/bloquear cliente, quitar promociones en 1 clic desde /cita, aviso según art. 14 ter, plazo de conservación, permiso de fotos, procedimiento de brechas y registro de solicitudes | — propuesta, va antes de la 10 |
 | 6 | Migración desde SQLite | ❌ descartada: la Flask solo tenía datos de prueba (José, 2026-10-08) |
 | 7 | Dashboard con métricas en SQL (GROUP BY) + Recharts | ✅ adelantada (antes de la 5) a pedido de José: `/app/estadisticas` + ideas por reglas + cuenta demo; v2: meta del mes, ingreso por hora abierta, perdido por inasistencias, mejores clientes 80/20 + alerta VIP, nuevos vs recurrentes |
 | 8 | Recordatorios WhatsApp 24 h / 2 h con Vercel Cron, idempotentes | — |
