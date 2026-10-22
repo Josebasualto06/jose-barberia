@@ -1,6 +1,6 @@
 # Contexto para IA — JB Barbería
 
-> Lee esto antes de tocar código. Estado al 2026-10-18. Si algo aquí contradice
+> Lee esto antes de tocar código. Estado al 2026-10-22. Si algo aquí contradice
 > al código o a `git log`, manda el código; actualiza este archivo.
 
 ## Qué es
@@ -83,7 +83,8 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
 - **`ends_at` y `cancelled_at` los fija el trigger** `appointments_before_write`
   (duración del servicio + `buffer_minutes`). Lo que envíe la app se ignora.
 - Estados de cita: `pendiente | confirmada | completada | cancelada | no_show` (guion bajo).
-- Teléfonos: `phone_e164` (`^\+[1-9][0-9]{7,14}$`), único por barbero.
+- Teléfonos: `phone_e164` (`^\+[1-9][0-9]{7,14}$`), único por barbero. **Nulo solo si el cliente está anonimizado**
+  (`anonymized_at`); usar `formatPhone()` (acepta null) y nunca armar un link de WhatsApp sin teléfono.
 - Consentimientos separados: `privacy_accepted_at` (requisito para reservar) ≠
   `marketing_consent` + `marketing_consent_at` (opcional). Ley 19.628.
 - Tablas `ml_*` y `reminder_log`: el barbero solo **lee**; escribe `service_role`
@@ -160,6 +161,14 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
   Cada idea declara `sampleUnit` (se muestra con `sampleLabel()`). Meta mensual en `barbers.monthly_revenue_goal`
   (null = sin meta); cálculos puros en `src/lib/business-metrics.ts` (`goalProgress`, `pareto` con mínimo
   10 clientes, `openDaysBetween`). Serie 2 de los gráficos = naranja validado `#eb6834`.
+- **Privacidad (Ley 21.719)**: supresión = `anonymize_client()` + borrar la carpeta del cliente en Storage
+  (`src/lib/anonymize.ts`); los anonimizados no aparecen en listas, búsquedas ni "mejores clientes", pero sus
+  citas cuentan en las estadísticas. Bloqueados (`blocked_at`) fuera de toda lista para contactar. Conservación
+  = `barbers.retention_years` (José: 3) vía `clients_past_retention()`; hoy se anonimiza a mano en
+  /app/privacidad, en la Fase 10 con un cron mensual. Oposición a promociones desde /cita con
+  `revoke_marketing_by_token` (service_role). Plazo de respuesta de referencia: 30 días corridos
+  (`RESPONSE_DAYS`, de guías secundarias: confirmar en el texto oficial). Si cambia el aviso de privacidad,
+  actualizar `PRIVACY_NOTICE_UPDATED`. Toda pantalla pública usa `PublicShell privacyHref`.
 - Gráficos: seguir la skill `dataviz` (una serie = un azul validado `#2a78d6`, barras ≤24px, tabla "Ver datos",
   validar colores con su script). Mapa de ocupación = 5 tramos ordinales validados + gris para cerrado.
 - ML real (Fase 9) solo con ~3–6 meses de datos reales y superando un baseline; la cuenta demo sirve para
@@ -196,7 +205,7 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
 | 3 | Clientes: E.164, foto en Storage (tipo real y tamaño), favoritos | ✅ aprobada; auditoría con e2e en navegador |
 | 4 | Agenda diaria/semanal, CRUD de citas, horas libres (incluye test de cambio de horario de Chile) | ✅ aprobada; José la usa desde el celular por Wi-Fi |
 | 5 | `/reservar/[slug]`: Turnstile, consentimiento, rate limiting, link por `public_token` | ✅ aprobada por José (2026-10-18). Incluye .ics, aviso de privacidad y "Reservas web por confirmar" en Hoy |
-| 5b | **Privacidad (Ley 21.719, vigente desde 1-dic-2026)**: exportar/anonimizar/bloquear cliente, quitar promociones en 1 clic desde /cita, aviso según art. 14 ter, plazo de conservación (anonimizar inactivos), procedimiento de brechas y registro de solicitudes. **Sin** casilla de permiso de fotos ni aviso en notas (decisión de José, 2026-10-18); el aviso de privacidad sí menciona las fotos | — siguiente, va antes de la 10 |
+| 5b | **Privacidad (Ley 21.719, vigente desde 1-dic-2026)**: exportar/anonimizar/bloquear cliente, quitar promociones en 1 clic desde /cita, aviso según art. 14 ter, plazo de conservación (anonimizar inactivos), procedimiento de brechas y registro de solicitudes. **Sin** casilla de permiso de fotos ni aviso en notas (decisión de José, 2026-10-18); el aviso de privacidad sí menciona las fotos. Incluye mover `timerange` a esquema `private` | ✅ construida 2026-10-22; **falta**: aplicar migraciones, `db:types` (tipos editados a mano), `e2e` y `db:verify` cuando Supabase se reactive |
 | 5c | Reserva online v2: el cliente **cambia la hora desde su link** (mismo plazo que cancelar) y **lista de espera** (aviso manual por WhatsApp hasta la Fase 8, automático después) | — después de la 10 |
 | 6 | Migración desde SQLite | ❌ descartada: la Flask solo tenía datos de prueba (José, 2026-10-08) |
 | 7b | Reportes: **exportar citas/clientes a Excel** y **reporte mensual en PDF** | — |
@@ -234,5 +243,6 @@ Nota: en desarrollo Next registra los argumentos de Server Actions; está desact
 
 ### Decisiones abiertas
 - Plan Supabase: el gratuito se pausa tras 7 días sin uso y no tiene backups diarios →
-  evaluar Pro antes de producción.
+  **pasó el 2026-10-22** (proyecto pausado; su dominio ni resuelve DNS). Pro antes de producción.
+- Vercel: su DPA solo cubre Pro/Enterprise → Pro para uso real.
 - Correos de Auth en producción necesitan SMTP propio (el de Supabase tiene un límite muy bajo).
