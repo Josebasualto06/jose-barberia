@@ -76,6 +76,17 @@ describe("estructura", () => {
     expect(publicTables.length).toBeGreaterThanOrEqual(13);
   });
 
+  it("el tipo de rango horario y sus funciones no quedan en public (PostgREST los expondría como RPC)", async () => {
+    const result = await db.query<{ name: string }>(
+      `select p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and p.proname in ('timerange', 'timemultirange', 'time_subtype_diff')
+       union all
+       select t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace
+       where n.nspname = 'public' and t.typname in ('timerange', 'timemultirange')`,
+    );
+    expect(result.rows).toEqual([]);
+  });
+
   it("crear un usuario de Auth crea su barbero con slug provisional válido", async () => {
     const result = await db.query<{ slug: string; full_name: string; business_name: string }>(
       "select slug, full_name, business_name from public.barbers where id = $1",

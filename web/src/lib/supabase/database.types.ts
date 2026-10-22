@@ -90,6 +90,8 @@ export type Database = {
           max_advance_days: number;
           min_notice_hours: number;
           monthly_revenue_goal: number | null;
+          privacy_email: string | null;
+          retention_years: number;
           slot_step_minutes: number;
           slug: string;
           timezone: string;
@@ -109,6 +111,8 @@ export type Database = {
           max_advance_days?: number;
           min_notice_hours?: number;
           monthly_revenue_goal?: number | null;
+          privacy_email?: string | null;
+          retention_years?: number;
           slot_step_minutes?: number;
           slug: string;
           timezone?: string;
@@ -128,6 +132,8 @@ export type Database = {
           max_advance_days?: number;
           min_notice_hours?: number;
           monthly_revenue_goal?: number | null;
+          privacy_email?: string | null;
+          retention_years?: number;
           slot_step_minutes?: number;
           slug?: string;
           timezone?: string;
@@ -199,7 +205,9 @@ export type Database = {
       };
       clients: {
         Row: {
+          anonymized_at: string | null;
           barber_id: string;
+          blocked_at: string | null;
           created_at: string;
           full_name: string;
           id: string;
@@ -207,13 +215,15 @@ export type Database = {
           marketing_consent: boolean;
           marketing_consent_at: string | null;
           notes: string | null;
-          phone_e164: string;
+          phone_e164: string | null;
           photo_path: string | null;
           privacy_accepted_at: string | null;
           updated_at: string;
         };
         Insert: {
+          anonymized_at?: string | null;
           barber_id: string;
+          blocked_at?: string | null;
           created_at?: string;
           full_name: string;
           id?: string;
@@ -221,13 +231,15 @@ export type Database = {
           marketing_consent?: boolean;
           marketing_consent_at?: string | null;
           notes?: string | null;
-          phone_e164: string;
+          phone_e164?: string | null;
           photo_path?: string | null;
           privacy_accepted_at?: string | null;
           updated_at?: string;
         };
         Update: {
+          anonymized_at?: string | null;
           barber_id?: string;
+          blocked_at?: string | null;
           created_at?: string;
           full_name?: string;
           id?: string;
@@ -235,7 +247,7 @@ export type Database = {
           marketing_consent?: boolean;
           marketing_consent_at?: string | null;
           notes?: string | null;
-          phone_e164?: string;
+          phone_e164?: string | null;
           photo_path?: string | null;
           privacy_accepted_at?: string | null;
           updated_at?: string;
@@ -503,6 +515,60 @@ export type Database = {
           },
         ];
       };
+      privacy_requests: {
+        Row: {
+          barber_id: string;
+          channel: string;
+          client_id: string | null;
+          created_at: string;
+          id: string;
+          kind: string;
+          notes: string | null;
+          received_on: string;
+          resolved_on: string | null;
+          status: string;
+        };
+        Insert: {
+          barber_id: string;
+          channel: string;
+          client_id?: string | null;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          notes?: string | null;
+          received_on: string;
+          resolved_on?: string | null;
+          status?: string;
+        };
+        Update: {
+          barber_id?: string;
+          channel?: string;
+          client_id?: string | null;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          notes?: string | null;
+          received_on?: string;
+          resolved_on?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "privacy_requests_barber_id_fkey";
+            columns: ["barber_id"];
+            isOneToOne: false;
+            referencedRelation: "barbers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "privacy_requests_client_id_barber_id_fkey";
+            columns: ["client_id", "barber_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id", "barber_id"];
+          },
+        ];
+      };
       reminder_log: {
         Row: {
           appointment_id: string;
@@ -634,6 +700,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      anonymize_client: { Args: { p_client_id: string }; Returns: undefined };
       book_public_appointment: {
         Args: {
           p_barber_id: string;
@@ -646,6 +713,10 @@ export type Database = {
         Returns: string;
       };
       cancel_public_appointment: { Args: { p_token: string }; Returns: string };
+      clients_past_retention: {
+        Args: Record<PropertyKey, never>;
+        Returns: { client_id: string; full_name: string; last_contact: string }[];
+      };
       register_booking_attempt: {
         Args: {
           p_barber_id: string;
@@ -655,6 +726,7 @@ export type Database = {
         };
         Returns: boolean;
       };
+      revoke_marketing_by_token: { Args: { p_token: string }; Returns: boolean };
       set_business_hours: { Args: { p_hours: Json }; Returns: undefined };
       stats_barber_timezone: { Args: Record<PropertyKey, never>; Returns: string };
       stats_client_value: {
@@ -752,8 +824,6 @@ export type Database = {
           weekday: number;
         }[];
       };
-      time_subtype_diff: { Args: { x: string; y: string }; Returns: number };
-      timemultirange: { Args: Record<PropertyKey, never>; Returns: unknown };
     };
     Enums: {
       [_ in never]: never;

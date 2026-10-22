@@ -29,6 +29,7 @@ const TABLES = [
   "ml_noshow_scores",
   "ml_insights",
   "booking_attempts",
+  "privacy_requests",
 ] as const;
 
 function requiredEnv(name: string): string {
