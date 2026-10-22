@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { type ActionResult, invalidInput, serverError } from "@/lib/action-result";
+import { anonymizeClient } from "@/lib/anonymize";
 import { requireBarber } from "@/lib/auth/require-barber";
 import { detectImageType, MAX_PHOTO_BYTES } from "@/lib/image";
 import { clientSchema } from "@/lib/validation/client";
@@ -158,4 +159,33 @@ export async function removeClientPhotoAction(id: unknown): Promise<ActionResult
 
   revalidatePath("/app/clientes", "layout");
   return { ok: true, message: "Foto eliminada." };
+}
+
+export async function anonymizeClientAction(id: unknown): Promise<ActionResult> {
+  const { supabase, barberId } = await requireBarber();
+  const parsedId = clientId.safeParse(id);
+  if (!parsedId.success) return { ok: false, error: "Cliente no válido." };
+
+  const result = await anonymizeClient(supabase, barberId, parsedId.data);
+  revalidatePath("/app", "layout");
+  return result;
+}
+
+/** Bloqueo (art. 8 ter): suspende el uso de sus datos mientras se resuelve su solicitud. */
+export async function setClientBlockedAction(id: unknown, blocked: unknown): Promise<ActionResult> {
+  const { supabase } = await requireBarber();
+  const parsedId = clientId.safeParse(id);
+  if (!parsedId.success || typeof blocked !== "boolean") return { ok: false, error: "Cliente no válido." };
+
+  const { data, error } = await supabase
+    .from("clients")
+    .update({ blocked_at: blocked ? new Date().toISOString() : null })
+    .eq("id", parsedId.data)
+    .is("anonymized_at", null)
+    .select("id");
+  if (error) return serverError("clientes:bloqueo", error);
+  if (data.length === 0) return { ok: false, error: "El cliente ya no existe." };
+
+  revalidatePath("/app", "layout");
+  return { ok: true, message: blocked ? "Cliente bloqueado: no aparecerá en listas para contactarlo." : "Cliente desbloqueado." };
 }

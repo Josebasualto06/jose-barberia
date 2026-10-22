@@ -58,10 +58,11 @@ async function expectToast(page: Page, text: string | RegExp) {
 }
 
 /** Formulario público de reserva, hasta que Turnstile entrega su token (claves de prueba). */
-async function fillBooking(page: Page, name: string, phone: string) {
+async function fillBooking(page: Page, name: string, phone: string, promotions = false) {
   await page.getByLabel("Nombre y apellido").fill(name);
   await page.getByLabel("Celular", { exact: true }).fill(phone);
   await page.getByLabel(/Acepto el aviso de privacidad/).check();
+  if (promotions) await page.getByLabel(/Quiero recibir promociones/).check();
   await expect(page.locator('input[name="cf-turnstile-response"]')).toHaveValue(/.+/, { timeout: 20_000 });
 }
 
@@ -259,7 +260,7 @@ test("recorrido completo del panel en el celular", async ({ page, browser }, tes
     const rival = await visitors.newPage();
     const rivalErrors = trackBrowserErrors(rival);
     await rival.goto(visitor.url());
-    await fillBooking(visitor, "Cliente Web E2E", "9 4444 5555");
+    await fillBooking(visitor, "Cliente Web E2E", "9 4444 5555", true);
     await fillBooking(rival, "Rival Web E2E", "9 6666 7777");
     await visitor.getByRole("button", { name: "Reservar hora" }).click();
     await expect(visitor).toHaveURL(/\/cita\/[0-9a-f-]{36}\?nueva=1$/);
@@ -280,6 +281,14 @@ test("recorrido completo del panel en el celular", async ({ page, browser }, tes
     const ics = await visitor.request.get(`${appointmentPath}/calendario`);
     expect(ics.headers()["content-type"]).toContain("text/calendar");
     expect(await ics.text()).toContain("SUMMARY:Corte E2E en Barbería E2E");
+  });
+
+  await test.step("reserva pública: dejar de recibir promociones en un clic y aviso de privacidad a mano", async () => {
+    await expect(visitor.getByRole("link", { name: "Aviso de privacidad" })).toBeVisible();
+    await visitor.getByRole("button", { name: "No quiero recibir promociones de Barbería E2E" }).click();
+    await expect(visitor.getByText("Listo: ya no recibirás promociones.")).toBeVisible();
+    await visitor.reload();
+    await expect(visitor.getByRole("button", { name: /No quiero recibir promociones/ })).toHaveCount(0);
   });
 
   await test.step("panel: la reserva web aparece en Hoy por confirmar", async () => {
@@ -317,6 +326,49 @@ test("recorrido completo del panel en el celular", async ({ page, browser }, tes
     await expectToast(page, "Meta guardada.");
     await expect(page.getByText("Meta del mes: $1.500.000")).toBeVisible();
     await expect(page.getByRole("progressbar", { name: "Avance de la meta" })).toBeVisible();
+  });
+
+  await test.step("privacidad: el correo y el plazo aparecen en el aviso público", async () => {
+    await page.goto("/app/privacidad");
+    await page.getByLabel("Correo para solicitudes de privacidad").fill("privacidad.e2e@example.test");
+    await page.getByLabel("Plazo de conservación").selectOption("5");
+    await page.getByRole("button", { name: "Guardar" }).click();
+    await expectToast(page, "Privacidad guardada.");
+    await page.goto(`/reservar/e2e-${unique}/privacidad`);
+    await expect(page.getByText(/al correo privacidad\.e2e@example\.test/).first()).toBeVisible();
+    await expect(page.getByText(/Si pasan 5 años/)).toBeVisible();
+  });
+
+  await test.step("privacidad: exportar los datos de un cliente (acceso y portabilidad)", async () => {
+    const response = await page.request.get(`${new URL(clientUrl).pathname}/exportar`);
+    expect(response.headers()["content-disposition"]).toContain("datos-matias-e2e-");
+    expect((await response.json()).datos_personales).toMatchObject({ nombre: "Matías E2E", telefono: "+56911112222" });
+  });
+
+  await test.step("privacidad: registrar una solicitud desde la ficha y resolverla", async () => {
+    await page.goto(clientUrl);
+    await page.getByText("Registrar una solicitud de este cliente").click();
+    await page.getByLabel("Qué pidió").selectOption("supresion");
+    await page.getByRole("button", { name: "Registrar solicitud" }).click();
+    await expectToast(page, "Solicitud registrada.");
+    await page.goto("/app/privacidad");
+    await expect(page.getByText(/1 pendiente/)).toBeVisible();
+    await page.getByLabel("Respuesta").fill("Datos anonimizados");
+    await page.getByRole("button", { name: "Resuelta" }).click();
+    await expectToast(page, "Solicitud resuelta.");
+  });
+
+  await test.step("privacidad: bloquear y anonimizar (las citas se conservan)", async () => {
+    await page.goto(clientUrl);
+    await page.getByRole("button", { name: "Bloquear" }).click();
+    await expectToast(page, /Cliente bloqueado/);
+    await expect(page.getByText(/Bloqueado desde/)).toBeVisible();
+    await page.getByRole("button", { name: "Anonimizar" }).click();
+    await expectToast(page, "Cliente anonimizado.");
+    await expect(page.getByRole("heading", { name: "Cliente anonimizado" })).toBeVisible();
+    await expect(page.getByText("Corte E2E").first()).toBeVisible();
+    await page.goto("/app/clientes?q=mat%C3%ADas");
+    await expect(page.getByRole("link", { name: /Matías E2E/ })).toHaveCount(0);
   });
 
   await test.step("logout", async () => {

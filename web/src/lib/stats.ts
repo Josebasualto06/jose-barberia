@@ -153,7 +153,8 @@ export async function loadStats(supabase: Db, barber: BarberSettings, period: Pe
   }));
   const paretoResult = pareto(valueRows.map((row) => row.revenue));
   const topClientIds = new Set(valueRows.slice(0, paretoResult?.topCount ?? 0).map((row) => row.clientId));
-  const topClients = valueRows.slice(0, 10).map((row) => {
+  // Los anonimizados (sin teléfono) cuentan para la regla 80/20, pero no se listan: ya no son un contacto.
+  const topClients = valueRows.filter((row) => row.phone !== null).slice(0, 10).map((row) => {
     const late = overdueById.get(row.clientId);
     return { ...row, daysSince: late?.days_since ?? null, late: Boolean(late && late.ratio >= 1.5) };
   });

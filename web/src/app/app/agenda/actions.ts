@@ -70,6 +70,7 @@ export async function searchClientsAction(query: unknown): Promise<ClientOption[
   const { data, error } = await supabase
     .from("clients")
     .select("id, full_name, phone_e164")
+    .is("anonymized_at", null)
     .or(filters.join(","))
     .order("is_favorite", { ascending: false })
     .order("full_name")

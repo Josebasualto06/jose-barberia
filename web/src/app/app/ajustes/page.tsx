@@ -1,4 +1,4 @@
-import { CalendarOffIcon, ChevronRightIcon, ClockIcon, ScissorsIcon, StoreIcon } from "lucide-react";
+import { CalendarOffIcon, ChevronRightIcon, ClockIcon, ScissorsIcon, ShieldCheckIcon, StoreIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -13,6 +13,7 @@ const SECTIONS = [
   { href: "/app/horarios", icon: ClockIcon, title: "Horarios", description: "Días y horas en que atiendes." },
   { href: "/app/bloqueos", icon: CalendarOffIcon, title: "Bloqueos", description: "Vacaciones, trámites y días libres." },
   { href: "/app/negocio", icon: StoreIcon, title: "Negocio", description: "Datos, link de reservas y reglas de agenda." },
+  { href: "/app/privacidad", icon: ShieldCheckIcon, title: "Privacidad", description: "Solicitudes de tus clientes, plazo de conservación y filtraciones." },
 ];
 
 export default function SettingsPage() {

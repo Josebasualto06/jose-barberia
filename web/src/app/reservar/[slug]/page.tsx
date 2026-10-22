@@ -77,7 +77,7 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
   const contact = barber.whatsapp_phone ? whatsappLink(barber.whatsapp_phone, `Hola! Quiero reservar una hora en ${name}.`) : null;
 
   return (
-    <PublicShell>
+    <PublicShell privacyHref={`/reservar/${slug}/privacidad`}>
       <header>
         <p className="text-sm text-muted-foreground">Reserva tu hora en</p>
         <h1 className="text-2xl font-semibold tracking-tight">{name}</h1>

@@ -83,6 +83,7 @@ export default async function AppointmentPage(props: PageProps<"/app/agenda/[id]
                 · {formatPhone(client.phone_e164)}
               </CardDescription>
             </CardHeader>
+            {client.phone_e164 && (
             <CardContent className="flex flex-wrap gap-2">
               <a
                 href={whatsappLink(client.phone_e164, confirmationMessage(messageData))}
@@ -101,6 +102,7 @@ export default async function AppointmentPage(props: PageProps<"/app/agenda/[id]
                 <MessageCircleIcon /> Recordar
               </a>
             </CardContent>
+            )}
           </Card>
         )}
 

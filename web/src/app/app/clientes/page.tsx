@@ -24,7 +24,9 @@ export default async function ClientsPage(props: PageProps<"/app/clientes">) {
 
   let query = supabase
     .from("clients")
-    .select("id, full_name, phone_e164, is_favorite, photo_path")
+    .select("id, full_name, phone_e164, is_favorite, photo_path, blocked_at")
+    // Los anonimizados solo existen como historial de citas: no son un contacto.
+    .is("anonymized_at", null)
     .order("is_favorite", { ascending: false })
     .order("full_name")
     .limit(PAGE_SIZE);
@@ -77,7 +79,10 @@ export default async function ClientsPage(props: PageProps<"/app/clientes">) {
                   <ClientAvatar name={client.full_name} url={client.photo_path ? photos.get(client.photo_path) : undefined} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{client.full_name}</p>
-                    <p className="text-sm text-muted-foreground">{formatPhone(client.phone_e164)}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {formatPhone(client.phone_e164)}
+                      {client.blocked_at && " · bloqueado"}
+                    </p>
                   </div>
                   {client.is_favorite && <StarIcon className="size-4 fill-amber-400 text-amber-400" aria-label="Favorito" />}
                 </Link>

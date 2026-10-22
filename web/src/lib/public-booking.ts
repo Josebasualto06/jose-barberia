@@ -16,7 +16,7 @@ export const DAYS_PER_PAGE = 21;
 
 // Lo público del barbero: nada de metas, notas ni datos internos.
 const PUBLIC_BARBER_COLUMNS =
-  "id, slug, full_name, business_name, city, instagram, whatsapp_phone, timezone, buffer_minutes, slot_step_minutes, min_notice_hours, max_advance_days, cancellation_notice_hours";
+  "id, slug, full_name, business_name, city, instagram, whatsapp_phone, timezone, buffer_minutes, slot_step_minutes, min_notice_hours, max_advance_days, cancellation_notice_hours, privacy_email, retention_years";
 
 export const loadPublicBarber = cache(async (slug: string) => {
   if (!isValidSlug(slug)) return null;
@@ -47,7 +47,7 @@ export const loadPublicAppointment = cache(async (token: string) => {
   const { data, error } = await createAdminClient()
     .from("appointments")
     .select(
-      "starts_at, status, price_charged, public_token, services(name, duration_minutes), clients(full_name), barbers(slug, full_name, business_name, city, instagram, whatsapp_phone, timezone, cancellation_notice_hours)",
+      "starts_at, status, price_charged, public_token, services(name, duration_minutes), clients(full_name, marketing_consent), barbers(slug, full_name, business_name, city, instagram, whatsapp_phone, timezone, cancellation_notice_hours)",
     )
     .eq("public_token", token)
     .maybeSingle();

@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { whatsappLink } from "@/lib/whatsapp";
 
 import { CancelButton } from "./cancel-button";
+import { StopPromotionsButton } from "./stop-promotions-button";
 
 // El link es la credencial de la cita: que no lo indexen ni viaje como Referer a otros sitios.
 export const metadata: Metadata = {
@@ -58,7 +59,7 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
       : null;
 
   return (
-    <PublicShell>
+    <PublicShell privacyHref={`/reservar/${barber.slug}/privacidad`}>
       {nueva === "1" && active && (
         <Alert>
           <AlertDescription>
@@ -111,6 +112,8 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
       <Link href={`/reservar/${barber.slug}`} className="text-center text-sm text-muted-foreground underline underline-offset-2">
         Reservar otra hora
       </Link>
+
+      {appointment.clients?.marketing_consent && <StopPromotionsButton token={token} businessName={name} />}
     </PublicShell>
   );
 }
