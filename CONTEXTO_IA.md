@@ -20,7 +20,7 @@ Interlocutor: José. Responder **en español**, explicando cada paso y el porqu�
 jose_barberia/                 ← repo git propio (NO el repo padre "New project/")
 ├── supabase/                  ← esquema = contrato compartido entre web/ y data-science/
 │   ├── config.toml            ← config local endurecida (auth, storage 5 MiB)
-│   ├── migrations/            ← SQL versionado (init → … → 20261008120000_stats_v2.sql)
+│   ├── migrations/            ← SQL versionado (init → … → 20261022130000_private_range_type.sql)
 │   └── templates/confirmation.html  ← email con token_hash
 ├── web/                       ← app Next.js (todo el código nuevo vive aquí)
 │   ├── src/app/(auth)/        ← login, actions.ts (Server Actions)
