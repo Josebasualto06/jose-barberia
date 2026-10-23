@@ -715,7 +715,11 @@ export type Database = {
       cancel_public_appointment: { Args: { p_token: string }; Returns: string };
       clients_past_retention: {
         Args: Record<PropertyKey, never>;
-        Returns: { client_id: string; full_name: string; last_contact: string }[];
+        Returns: {
+          client_id: string;
+          full_name: string;
+          last_contact: string;
+        }[];
       };
       register_booking_attempt: {
         Args: {
