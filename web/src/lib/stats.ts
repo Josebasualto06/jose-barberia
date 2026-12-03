@@ -2,33 +2,13 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { goalProgress, pareto } from "@/lib/business-metrics";
+import { type DailyRow, goalProgress, pareto, summarize } from "@/lib/business-metrics";
 import { buildInsights, type Insight, lostClients, type OverdueRow, overdueClients, type WeekdayHourRow } from "@/lib/insights";
 import { daysBetween, type Period, periodStart } from "@/lib/periods";
 import type { Database } from "@/lib/supabase/database.types";
 import { addDaysToDate, utcToZonedParts, WEEKDAY_DISPLAY_ORDER, WEEKDAYS } from "@/lib/time";
 
 type Db = SupabaseClient<Database>;
-
-type DailyRow = Database["public"]["Functions"]["stats_daily"]["Returns"][number];
-
-function summarize(rows: DailyRow[]) {
-  const sum = (key: "appointments" | "completed" | "no_shows" | "revenue" | "no_show_revenue") =>
-    rows.reduce((total, row) => total + Number(row[key]), 0);
-  const completed = sum("completed");
-  const revenue = sum("revenue");
-  const noShows = sum("no_shows");
-  const attended = sum("appointments") + noShows;
-  return {
-    revenue,
-    completed,
-    avgTicket: completed > 0 ? revenue / completed : 0,
-    noShowRate: attended > 0 ? noShows / attended : 0,
-    noShows,
-    noShowRevenue: sum("no_show_revenue"),
-    attended,
-  };
-}
 
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 

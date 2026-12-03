@@ -9,8 +9,9 @@ import { type Insight, sampleLabel } from "@/lib/insights";
 import { formatCLP } from "@/lib/money";
 import { delta, type Kpi, parsePeriod, PERIOD_OPTIONS, PERIODS, type Period } from "@/lib/periods";
 import { loadMlOverview } from "@/lib/ml";
+import { recentMonths } from "@/lib/reports";
 import { loadStats } from "@/lib/stats";
-import { formatLocalDate } from "@/lib/time";
+import { formatLocalDate, utcToZonedParts } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { whatsappLink } from "@/lib/whatsapp";
 
@@ -18,6 +19,7 @@ import { PageHeader } from "../page-header";
 import { ColumnChart, HorizontalBars, StackedColumns } from "./charts";
 import { GoalCard } from "./goal-card";
 import { MlCard } from "./ml-card";
+import { ReportsCard } from "./reports-card";
 import { OccupancyHeatmap } from "./occupancy-heatmap";
 
 export const metadata: Metadata = { title: "Estadísticas · JB Barbería" };
@@ -402,6 +404,8 @@ export default async function StatsPage(props: PageProps<"/app/estadisticas">) {
             <p className="mt-2 text-xs text-muted-foreground">“—” = todavía no pasa ese plazo desde su primera visita.</p>
           </CardContent>
         </Card>
+
+        <ReportsCard months={recentMonths(utcToZonedParts(new Date(), barber.timezone).date)} />
 
         <MlCard overview={ml} timeZone={barber.timezone} />
       </div>

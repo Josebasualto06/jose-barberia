@@ -99,6 +99,8 @@ async function fillBooking(page: Page, name: string, phone: string, promotions =
 }
 
 test("recorrido completo del panel en el celular", async ({ page, browser }, testInfo) => {
+  // Un solo recorrido largo (cada paso depende del anterior): el límite general de 60 s no alcanza.
+  test.setTimeout(120_000);
   const user = JSON.parse(readFileSync(E2E_STATE_FILE, "utf8")) as E2EUser;
   const errors = trackBrowserErrors(page);
   const unique = Date.now().toString(36);
@@ -390,6 +392,25 @@ test("recorrido completo del panel en el celular", async ({ page, browser }, tes
     await expectToast(page, "Meta guardada.");
     await expect(page.getByText("Meta del mes: $1.500.000")).toBeVisible();
     await expect(page.getByRole("progressbar", { name: "Avance de la meta" })).toBeVisible();
+  });
+
+  await test.step("estadísticas: descargar el PDF del mes y el Excel; sin sesión no se puede", async () => {
+    await page.goto("/app/estadisticas");
+    const [pdf] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "PDF del mes" }).click()]);
+    expect(pdf.suggestedFilename()).toMatch(/^jb-reporte-\d{4}-\d{2}\.pdf$/);
+    expect(readFileSync(await pdf.path()).subarray(0, 5).toString()).toBe("%PDF-");
+    const [excel] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Excel del mes" }).click()]);
+    expect(excel.suggestedFilename()).toMatch(/^jb-reporte-\d{4}-\d{2}\.xlsx$/);
+    expect(readFileSync(await excel.path()).subarray(0, 2).toString()).toBe("PK");
+    const [all] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Excel con todo el historial" }).click()]);
+    expect(all.suggestedFilename()).toMatch(/^jb-reporte-completo-\d{4}-\d{2}-\d{2}\.xlsx$/);
+
+    expect((await page.request.get("/app/reportes/pdf?mes=2099-01")).status()).toBe(400);
+    const anonymous = await browser.newContext();
+    const response = await anonymous.request.get("/app/reportes/excel?mes=todo", { maxRedirects: 0 });
+    expect(response.status()).toBe(307);
+    expect(response.headers().location).toContain("/login");
+    await anonymous.close();
   });
 
   await test.step("estadísticas: encender predicciones sin modelo entrenado no muestra nada, y el aviso público lo menciona", async () => {

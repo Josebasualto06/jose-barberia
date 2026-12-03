@@ -1,4 +1,27 @@
+import type { Database } from "@/lib/supabase/database.types";
 import { addDaysToDate } from "@/lib/time";
+
+export type DailyRow = Database["public"]["Functions"]["stats_daily"]["Returns"][number];
+
+/** KPIs de un rango a partir de stats_daily (los usan Estadísticas y el reporte mensual). */
+export function summarize(rows: DailyRow[]) {
+  const sum = (key: "appointments" | "completed" | "no_shows" | "cancelled" | "revenue" | "no_show_revenue") =>
+    rows.reduce((total, row) => total + Number(row[key]), 0);
+  const completed = sum("completed");
+  const revenue = sum("revenue");
+  const noShows = sum("no_shows");
+  const attended = sum("appointments") + noShows;
+  return {
+    revenue,
+    completed,
+    avgTicket: completed > 0 ? revenue / completed : 0,
+    noShowRate: attended > 0 ? noShows / attended : 0,
+    noShows,
+    noShowRevenue: sum("no_show_revenue"),
+    cancelled: sum("cancelled"),
+    attended,
+  };
+}
 
 /** Con menos clientes, "el 20%" son 1 o 2 personas y el porcentaje no significa nada. */
 export const PARETO_MIN_CLIENTS = 10;
