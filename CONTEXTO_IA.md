@@ -1,6 +1,6 @@
 # Contexto para IA — JB Barbería
 
-> Lee esto antes de tocar código. Estado al 2026-10-22. Si algo aquí contradice
+> Lee esto antes de tocar código. Estado al 2026-11-26. Si algo aquí contradice
 > al código o a `git log`, manda el código; actualiza este archivo.
 
 ## Qué es
@@ -13,6 +13,23 @@ resuelve por `barber_id` / slug. Reemplazó a una app Flask local, retirada el 2
 (queda en el historial de git; sus datos eran de prueba).
 
 Interlocutor: José. Responder **en español**, explicando cada paso y el porqué (estilo CTO).
+
+## Alcance prioritario
+
+Esta app queda **solo para barberos individuales** (1 cuenta = 1 barbero). La Fase 11
+(registro masivo, cobro, dueños con varios barberos) **no se hace aquí**; si se escala
+después, será otro producto usando este como prototipo. No mezclar requisitos de
+barbería con empleados en este repo.
+
+Orden acordado con José (2026-11-26):
+1. **Fase 8** (prioridad): recordatorios WhatsApp y pedir reseña.
+2. **Fase 10**: producción (Vercel + Supabase Pro + SMTP + Turnstile real).
+3. **Fase 5c**: el cliente cambia hora desde su link + lista de espera.
+4. **Fase 9**: andamiaje ML ahora (tablas ya existen), con interruptor on/off;
+   no mostrar predicciones hasta que un modelo supere el baseline con datos reales.
+5. **Fase 7b** al final: Excel y PDF mensual.
+
+La Fase 5b (privacidad) quedó **aprobada** el 2026-11-26.
 
 ## Estructura del repo
 
@@ -205,15 +222,15 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
 | 3 | Clientes: E.164, foto en Storage (tipo real y tamaño), favoritos | ✅ aprobada; auditoría con e2e en navegador |
 | 4 | Agenda diaria/semanal, CRUD de citas, horas libres (incluye test de cambio de horario de Chile) | ✅ aprobada; José la usa desde el celular por Wi-Fi |
 | 5 | `/reservar/[slug]`: Turnstile, consentimiento, rate limiting, link por `public_token` | ✅ aprobada por José (2026-10-18). Incluye .ics, aviso de privacidad y "Reservas web por confirmar" en Hoy |
-| 5b | **Privacidad (Ley 21.719, vigente desde 1-dic-2026)**: exportar/anonimizar/bloquear cliente, quitar promociones en 1 clic desde /cita, aviso según art. 14 ter, plazo de conservación (anonimizar inactivos), procedimiento de brechas y registro de solicitudes. **Sin** casilla de permiso de fotos ni aviso en notas (decisión de José, 2026-10-18); el aviso de privacidad sí menciona las fotos. Incluye mover `timerange` a esquema `private` | ✅ entregada 2026-10-22 (migraciones aplicadas, `e2e` y `db:verify` 11/11 en verde), falta aprobación de José |
-| 5c | Reserva online v2: el cliente **cambia la hora desde su link** (mismo plazo que cancelar) y **lista de espera** (aviso manual por WhatsApp hasta la Fase 8, automático después) | — después de la 10 |
+| 5b | **Privacidad (Ley 21.719, vigente desde 1-dic-2026)**: exportar/anonimizar/bloquear cliente, quitar promociones en 1 clic desde /cita, aviso según art. 14 ter, plazo de conservación (anonimizar inactivos), procedimiento de brechas y registro de solicitudes. **Sin** casilla de permiso de fotos ni aviso en notas (decisión de José, 2026-10-18); el aviso de privacidad sí menciona las fotos. Incluye mover `timerange` a esquema `private` | ✅ aprobada por José (2026-11-26) |
+| 5c | Reserva online v2: el cliente **cambia la hora desde su link** (mismo plazo que cancelar) y **lista de espera** (aviso manual por WhatsApp hasta automatizar con la 8) | — después de 8 y 10 |
 | 6 | Migración desde SQLite | ❌ descartada: la Flask solo tenía datos de prueba (José, 2026-10-08) |
-| 7b | Reportes: **exportar citas/clientes a Excel** y **reporte mensual en PDF** | — |
+| 7b | Reportes: **exportar citas/clientes a Excel** y **reporte mensual en PDF** | — al final (decisión 2026-11-26) |
 | 7 | Dashboard con métricas en SQL (GROUP BY) + Recharts | ✅ adelantada (antes de la 5) a pedido de José: `/app/estadisticas` + ideas por reglas + cuenta demo; v2: meta del mes, ingreso por hora abierta, perdido por inasistencias, mejores clientes 80/20 + alerta VIP, nuevos vs recurrentes |
-| 8 | Recordatorios WhatsApp 24 h / 2 h con Vercel Cron, idempotentes; aviso al barbero de reserva nueva; **pedir reseña después de la cita** (link de reseña en Negocio; automático solo a quien aceptó promociones) | — (José elige API pagada o versión manual con wa.me) |
-| 9 | Data Science en `data-science/` (baselines, split temporal, `ml_runs.promoted`) | ⏸ pospuesta por José (2026-10-18) hasta tener 3–6 meses de datos reales |
-| 10 | Deploy en Vercel, RLS en prod, backups, monitoreo | — |
-| 11 | Abrir a otros barberos: **registro + configuración inicial guiada** y **términos de uso + contrato de datos (encargo) con cada barbero**; borrar fotos al eliminar una cuenta (obligación de supresión). Cobro a los barberos: **por decidir** (integrado vs. manual fuera de la app) | — futura |
+| 8 | Recordatorios WhatsApp 24 h / 2 h con Vercel Cron, idempotentes; aviso al barbero de reserva nueva; **pedir reseña después de la cita** (link de reseña en Negocio; automático solo a quien aceptó promociones) | — **prioridad** (José, 2026-11-26). Primera entrega: `wa.me` manual; API pagada opcional después |
+| 9 | Data Science en `data-science/`: andamiaje + interruptor `ml_enabled`; predicciones visibles solo con `ml_runs.promoted` que gane al baseline | — se puede **preparar ahora**; no promover modelos hasta 3–6 meses de datos reales |
+| 10 | Deploy en Vercel, RLS en prod, backups, monitoreo | — junto con / justo después de 8 (cron real necesita prod) |
+| 11 | Abrir a otros barberos / dueños con varios barberos / cobro | ❌ **fuera de este repo**. Este producto queda para barbero individual. Escalar = otra app, usando esta como prototipo |
 
 
 ### Pendientes inmediatos (antes de la Fase 2)
