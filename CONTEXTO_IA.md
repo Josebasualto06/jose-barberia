@@ -229,7 +229,7 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
 | 7 | Dashboard con métricas en SQL (GROUP BY) + Recharts | ✅ adelantada (antes de la 5) a pedido de José: `/app/estadisticas` + ideas por reglas + cuenta demo; v2: meta del mes, ingreso por hora abierta, perdido por inasistencias, mejores clientes 80/20 + alerta VIP, nuevos vs recurrentes |
 | 8 | Recordatorios WhatsApp 24 h / 2 h con Vercel Cron, idempotentes; aviso al barbero de reserva nueva; **pedir reseña después de la cita** (link de reseña en Negocio; automático solo a quien aceptó promociones) | — **prioridad** (José, 2026-11-26). Primera entrega: `wa.me` manual; API pagada opcional después |
 | 9 | Data Science en `data-science/`: andamiaje + interruptor `ml_enabled`; predicciones visibles solo con `ml_runs.promoted` que gane al baseline | — se puede **preparar ahora**; no promover modelos hasta 3–6 meses de datos reales |
-| 10 | Deploy en Vercel, RLS en prod, backups, monitoreo | — junto con / justo después de 8 (cron real necesita prod) |
+| 10 | Deploy en Vercel, RLS en prod, backups, monitoreo | — en curso (José, 2026-12-03): código en GitHub privado (`origin` → `Josebasualto06/jose-barberia`, rama `master`) y `web/vercel.json` (región `gru1`, junto a Supabase). Falta: reactivar Supabase, importar en Vercel y configurar Auth/Turnstile (pasos en README). El cron real de la 8 necesita prod |
 | 11 | Abrir a otros barberos / dueños con varios barberos / cobro | ❌ **fuera de este repo**. Este producto queda para barbero individual. Escalar = otra app, usando esta como prototipo |
 
 
@@ -261,5 +261,7 @@ Nota: en desarrollo Next registra los argumentos de Server Actions; está desact
 ### Decisiones abiertas
 - Plan Supabase: el gratuito se pausa tras 7 días sin uso y no tiene backups diarios →
   **pasó el 2026-10-22** (proyecto pausado; su dominio ni resuelve DNS). Pro antes de producción.
+  Seguía pausado el 2026-12-03: se reactiva en el panel con **Resume project** hasta el **2027-01-20**
+  (90 días desde la pausa); después solo queda bajar el backup y cargarlo en un proyecto nuevo.
 - Vercel: su DPA solo cubre Pro/Enterprise → Pro para uso real.
 - Correos de Auth en producción necesitan SMTP propio (el de Supabase tiene un límite muy bajo).
