@@ -79,7 +79,7 @@ describe("purge_expired_data", () => {
       const left = await tx.query<{ n: number }>("select count(*)::int as n from public.booking_attempts");
       return { deleted: deleted.rows[0].result, left: left.rows[0].n };
     });
-    expect(result).toEqual({ deleted: { booking_attempts: 1 }, left: 1 });
+    expect(result).toEqual({ deleted: { booking_attempts: 1, waitlist_entries: 0 }, left: 1 });
   });
 });
 

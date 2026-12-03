@@ -48,6 +48,7 @@ export default async function PrivacyPage({ params }: PageProps<"/reservar/[slug
         <ul>
           <li>Tu nombre y tu número de celular.</li>
           <li>Tus horas: servicio, fecha, estado (por ejemplo, si asististe) y precio.</li>
+          <li>Si te anotas en la lista de espera: el día y el servicio que quieres, y tu preferencia de horario.</li>
           <li>Notas de atención que el barbero anote para atenderte mejor (por ejemplo, el corte que prefieres).</li>
           <li>Fotos de tu corte, si el barbero las toma con tu permiso para recordar el estilo.</li>
           <li>Una huella codificada (no reversible) de tu conexión a internet al reservar, que se borra a las 24 horas.</li>
@@ -56,8 +57,8 @@ export default async function PrivacyPage({ params }: PageProps<"/reservar/[slug
         <h2>Para qué los usamos y por qué podemos hacerlo</h2>
         <ul>
           <li>
-            <strong>Agendar, confirmar, recordarte y, si hace falta, reprogramar tus horas.</strong> Es necesario para
-            prestarte el servicio que pides.
+            <strong>Agendar, confirmar, recordarte y, si hace falta, reprogramar tus horas</strong>, y avisarte si se libera
+            una hora cuando te anotas en la lista de espera. Es necesario para prestarte el servicio que pides.
           </li>
           <li>
             <strong>Llevar el historial de atención y estadísticas internas del negocio</strong> (por ejemplo, qué días hay más
@@ -99,7 +100,8 @@ export default async function PrivacyPage({ params }: PageProps<"/reservar/[slug
         <p>
           Mientras seas cliente. Si pasan {years} año{years === 1 ? "" : "s"} sin que tengas contacto con el negocio (ninguna
           hora agendada), tus datos se anonimizan: se borran tu nombre, teléfono, notas y fotos, y solo queda el registro
-          anónimo de las horas para las estadísticas.
+          anónimo de las horas para las estadísticas. Las anotaciones en la lista de espera se borran solas cuando pasa el día
+          que pediste.
         </p>
 
         <h2>Tus derechos</h2>

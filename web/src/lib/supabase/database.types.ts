@@ -707,6 +707,64 @@ export type Database = {
           },
         ];
       };
+      waitlist_entries: {
+        Row: {
+          barber_id: string;
+          client_id: string;
+          created_at: string;
+          desired_date: string;
+          id: string;
+          note: string | null;
+          notified_at: string | null;
+          service_id: string;
+          source: string;
+        };
+        Insert: {
+          barber_id: string;
+          client_id: string;
+          created_at?: string;
+          desired_date: string;
+          id?: string;
+          note?: string | null;
+          notified_at?: string | null;
+          service_id: string;
+          source?: string;
+        };
+        Update: {
+          barber_id?: string;
+          client_id?: string;
+          created_at?: string;
+          desired_date?: string;
+          id?: string;
+          note?: string | null;
+          notified_at?: string | null;
+          service_id?: string;
+          source?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "waitlist_entries_barber_id_fkey";
+            columns: ["barber_id"];
+            isOneToOne: false;
+            referencedRelation: "barbers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "waitlist_entries_client_id_barber_id_fkey";
+            columns: ["client_id", "barber_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id", "barber_id"];
+          },
+          {
+            foreignKeyName: "waitlist_entries_service_id_barber_id_fkey";
+            columns: ["service_id", "barber_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id", "barber_id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -740,6 +798,17 @@ export type Database = {
           client_id: string;
         }[];
       };
+      join_public_waitlist: {
+        Args: {
+          p_barber_id: string;
+          p_desired_date: string;
+          p_full_name: string;
+          p_note: string;
+          p_phone_e164: string;
+          p_service_id: string;
+        };
+        Returns: boolean;
+      };
       purge_expired_data: { Args: Record<PropertyKey, never>; Returns: Json };
       register_booking_attempt: {
         Args: {
@@ -749,6 +818,10 @@ export type Database = {
           p_window_minutes: number;
         };
         Returns: boolean;
+      };
+      reschedule_public_appointment: {
+        Args: { p_starts_at: string; p_token: string };
+        Returns: string;
       };
       revoke_marketing_by_token: { Args: { p_token: string }; Returns: boolean };
       set_business_hours: { Args: { p_hours: Json }; Returns: undefined };

@@ -26,6 +26,6 @@ export function responseDueDate(receivedOn: string): string {
 }
 
 /** Fecha que muestra el aviso de privacidad. Cambiarla cuando cambie su contenido. */
-export const PRIVACY_NOTICE_UPDATED = "2026-10-22";
+export const PRIVACY_NOTICE_UPDATED = "2026-12-03";
 
 export const RETENTION_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;

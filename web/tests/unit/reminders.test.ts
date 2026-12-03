@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { dueReminders, type MessageCandidate, reviewCandidates } from "../../src/lib/reminders";
 import { zonedToUtc } from "../../src/lib/time";
 import { businessSettingsSchema } from "../../src/lib/validation/business";
-import { reminderMessage, reviewMessage, whatsappLink } from "../../src/lib/whatsapp";
+import { reminderMessage, reviewMessage, waitlistMessage, whatsappLink } from "../../src/lib/whatsapp";
 
 const TZ = "America/Santiago";
 const at = (date: string, time: string) => zonedToUtc(date, time, TZ).toISOString();
@@ -128,6 +128,20 @@ describe("mensajes", () => {
     const withoutLink = reviewMessage({ clientName: "Ana", businessName: "JB", reviewUrl: "https://g.page/r/x", optOutUrl: null });
     expect(withLink).toMatch(/no quieres recibir más mensajes[^]*https:\/\/x\.cl\/cita\/t/);
     expect(withoutLink).toMatch(/no quieres recibir más mensajes/);
+  });
+
+  it("lista de espera: hasta 4 horas, el link para reservar y que es de quien la tome primero", () => {
+    const text = waitlistMessage({
+      clientName: "Ana",
+      businessName: "JB",
+      serviceName: "Corte",
+      day: "martes 8 de diciembre",
+      times: ["10:00", "10:30", "11:00", "11:30", "12:00"],
+      bookingUrl: "https://x.cl/reservar/jb?fecha=2026-12-08",
+    });
+    expect(text).toContain("10:00, 10:30, 11:00, 11:30 y otras");
+    expect(text).toContain("https://x.cl/reservar/jb?fecha=2026-12-08");
+    expect(text).toContain("de quien la tome primero");
   });
 
   it("wa.me con número sin '+' y texto codificado", () => {

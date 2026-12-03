@@ -5,24 +5,26 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-
-import { logMessageAction, undoMessageAction } from "./message-actions";
+import type { ActionResult } from "@/lib/action-result";
 
 type Props = {
-  appointmentId: string;
-  kind: "24h" | "2h" | "review";
   title: string;
   detail: string;
   whatsappHref: string;
+  /** Server Action ya enlazada (.bind) a su destino: registra el envío u omisión. */
+  onLog: (status: "sent" | "skipped") => Promise<ActionResult>;
+  onUndo: () => Promise<ActionResult>;
+  sendLabel?: string;
+  canSkip?: boolean;
 };
 
 /** Un mensaje por enviar: abre WhatsApp con el texto listo y lo marca como enviado. */
-export function MessageItem({ appointmentId, kind, title, detail, whatsappHref }: Props) {
+export function MessageItem({ title, detail, whatsappHref, onLog, onUndo, sendLabel = "Enviar", canSkip = true }: Props) {
   const [isPending, startTransition] = useTransition();
 
   const log = (status: "sent" | "skipped") =>
     startTransition(async () => {
-      const result = await logMessageAction({ appointmentId, kind, status });
+      const result = await onLog(status);
       if (!result.ok) {
         toast.error(result.error);
         return;
@@ -31,7 +33,7 @@ export function MessageItem({ appointmentId, kind, title, detail, whatsappHref }
         action: {
           label: "Deshacer",
           onClick: async () => {
-            const undone = await undoMessageAction({ appointmentId, kind });
+            const undone = await onUndo();
             if (undone.ok) toast.success(undone.message ?? "Listo.");
             else toast.error(undone.error);
           },
@@ -55,11 +57,13 @@ export function MessageItem({ appointmentId, kind, title, detail, whatsappHref }
           onClick={() => log("sent")}
           className={buttonVariants({ className: "h-10 flex-1 sm:flex-none" })}
         >
-          <MessageCircleIcon /> Enviar
+          <MessageCircleIcon /> {sendLabel}
         </a>
-        <Button type="button" variant="ghost" className="h-10" disabled={isPending} onClick={() => log("skipped")}>
-          Omitir
-        </Button>
+        {canSkip && (
+          <Button type="button" variant="ghost" className="h-10" disabled={isPending} onClick={() => log("skipped")}>
+            Omitir
+          </Button>
+        )}
       </div>
     </li>
   );

@@ -293,8 +293,40 @@ test("recorrido completo del panel en el celular", async ({ page, browser }, tes
 
   await test.step("panel: la reserva web aparece en Hoy por confirmar", async () => {
     await page.goto("/app");
-    await expect(page.getByText("Reservas web por confirmar (1)")).toBeVisible();
+    await expect(page.getByText("Por confirmar (1)")).toBeVisible();
     await expect(page.getByRole("link", { name: /10:00.*Cliente Web E2E.*Corte E2E.*web/ })).toBeVisible();
+  });
+
+  await test.step("reserva pública: el cliente cambia su hora desde su link", async () => {
+    await visitor.goto(appointmentPath);
+    await visitor.getByRole("link", { name: "Cambiar hora" }).click();
+    await expect(visitor.getByRole("heading", { name: "Cambiar mi hora" })).toBeVisible();
+    await visitor.locator(`a[href*="fecha=${tuesday}"]`).first().click();
+    await visitor.getByRole("link", { name: "11:00", exact: true }).click();
+    await visitor.getByRole("button", { name: "Cambiar a esta hora" }).click();
+    await expect(visitor).toHaveURL(/\/cita\/[0-9a-f-]{36}\?cambiada=1$/);
+    await expect(visitor.getByText(/Listo, cambiaste tu hora/)).toBeVisible();
+    await page.goto("/app");
+    await expect(page.getByRole("link", { name: /11:00.*Cliente Web E2E.*Corte E2E.*web/ })).toBeVisible();
+  });
+
+  await test.step("lista de espera: un cliente se anota y el barbero lo ve con las horas libres", async () => {
+    await visitor.goto(`${bookingUrl}/espera?fecha=${tuesday}`);
+    await visitor.getByLabel("Nombre y apellido").fill("Espera E2E");
+    await visitor.getByLabel(/^Celular/).fill("9 5555 6666");
+    await visitor.getByLabel(/Acepto el aviso de privacidad/).check();
+    await expect(visitor.locator('input[name="cf-turnstile-response"]')).toHaveValue(/.+/, { timeout: 20_000 });
+    await visitor.getByRole("button", { name: "Anotarme en la lista de espera" }).click();
+    await expect(visitor.getByText(/quedaste en la lista de espera/)).toBeVisible();
+
+    await page.goto("/app");
+    await expect(page.getByText("Lista de espera: se liberó una hora")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Avisar" })).toHaveAttribute("href", /^https:\/\/wa\.me\/56955556666\?text=.*Se%20liber%C3%B3%20una%20hora/);
+    await page.goto("/app/espera");
+    await expect(page.getByRole("heading", { name: "Lista de espera" })).toBeVisible();
+    await page.getByRole("button", { name: "Quitar" }).click();
+    await expectToast(page, "Quitado de la lista de espera.");
+    await expect(page.getByText("Nadie en la lista de espera")).toBeVisible();
   });
 
   await test.step("reserva pública: el cliente cancela desde su link y la hora vuelve a quedar libre", async () => {
@@ -305,7 +337,7 @@ test("recorrido completo del panel en el celular", async ({ page, browser }, tes
     await visitor.goto(`${bookingUrl}?fecha=${tuesday}`);
     await expect(visitor.getByRole("link", { name: "10:00", exact: true })).toBeVisible();
     await page.goto("/app");
-    await expect(page.getByText(/Reservas web por confirmar/)).toHaveCount(0);
+    await expect(page.getByText(/^Por confirmar/)).toHaveCount(0);
   });
   await visitors.close();
 

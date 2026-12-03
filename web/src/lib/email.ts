@@ -28,11 +28,18 @@ export async function sendEmail({ to, subject, text }: { to: string; subject: st
 }
 
 /**
- * Aviso al barbero de una reserva web nueva. A propósito SIN datos del cliente:
+ * Aviso al barbero de una reserva web nueva o de un cambio de hora hecho por el
+ * cliente desde su link. A propósito SIN datos del cliente:
  * así el proveedor de correo no trata datos personales de los clientes (no hay que
  * sumarlo al aviso de privacidad) y el detalle se ve solo dentro de la app.
  */
-export async function notifyBarberOfBooking(booking: { barberId: string; serviceId: string; startsAt: Date; timeZone: string }) {
+export async function notifyBarberOfBooking(booking: {
+  kind: "nueva" | "cambio";
+  barberId: string;
+  serviceId: string;
+  startsAt: Date;
+  timeZone: string;
+}) {
   if (!emailConfigured()) return;
   const admin = createAdminClient();
   const [user, service] = await Promise.all([
@@ -45,11 +52,14 @@ export async function notifyBarberOfBooking(booking: { barberId: string; service
   const day = formatLocalDate(utcToZonedParts(booking.startsAt, booking.timeZone).date);
   const time = formatTime(booking.startsAt, booking.timeZone);
   const link = absoluteUrl("/app");
+  const what = service.data?.name ?? "un servicio";
   await sendEmail({
     to,
-    subject: `Nueva reserva web: ${day}, ${time}`,
+    subject: booking.kind === "nueva" ? `Nueva reserva web: ${day}, ${time}` : `Un cliente cambió su hora: ahora ${day}, ${time}`,
     text: [
-      `Tienes una reserva nueva desde tu link: ${service.data?.name ?? "un servicio"}, ${day} a las ${time}.`,
+      booking.kind === "nueva"
+        ? `Tienes una reserva nueva desde tu link: ${what}, ${day} a las ${time}.`
+        : `Un cliente cambió su hora desde su link. La nueva es: ${what}, ${day} a las ${time}.`,
       "Queda pendiente hasta que la confirmes.",
       link ? `Ábrela en la app: ${link}` : "Ábrela en la app para confirmarla.",
     ].join("\n\n"),

@@ -6,7 +6,7 @@ import { after } from "next/server";
 import { type ActionResult, invalidInput, serverError } from "@/lib/action-result";
 import { freeSlotsFor } from "@/lib/agenda";
 import { notifyBarberOfBooking } from "@/lib/email";
-import { BOOKING_RATE_LIMIT, clientIp, hashIp, loadPublicBarber, verifyTurnstile } from "@/lib/public-booking";
+import { clientIp, loadPublicBarber, rateLimitError, verifyTurnstile } from "@/lib/public-booking";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { utcToZonedParts } from "@/lib/time";
 import { publicBookingSchema } from "@/lib/validation/public-booking";
@@ -27,15 +27,10 @@ export async function bookPublicAction(input: unknown): Promise<ActionResult> {
     return { ok: false, error: "No pudimos verificar que no eres un robot. Intenta de nuevo." };
   }
 
+  const limited = await rateLimitError(barber.id, ip);
+  if (limited) return limited;
+
   const admin = createAdminClient();
-  const attempt = await admin.rpc("register_booking_attempt", {
-    p_barber_id: barber.id,
-    p_ip_hash: hashIp(ip),
-    p_window_minutes: BOOKING_RATE_LIMIT.windowMinutes,
-    p_max_attempts: BOOKING_RATE_LIMIT.maxAttempts,
-  });
-  if (attempt.error) return serverError("reservar:limite", attempt.error);
-  if (!attempt.data) return { ok: false, error: "Demasiados intentos seguidos. Espera un rato o escríbele directo al negocio." };
 
   // La BD solo impide choques entre citas; horario, bloqueos y anticipación los
   // garantiza que la hora sea exactamente una de las que ofrece la agenda.
@@ -63,6 +58,6 @@ export async function bookPublicAction(input: unknown): Promise<ActionResult> {
   }
 
   // Después de responder: el cliente no espera al correo, y si este falla la reserva ya quedó.
-  after(() => notifyBarberOfBooking({ barberId: barber.id, serviceId: booking.serviceId, startsAt, timeZone: barber.timezone }));
+  after(() => notifyBarberOfBooking({ kind: "nueva", barberId: barber.id, serviceId: booking.serviceId, startsAt, timeZone: barber.timezone }));
   redirect(`/cita/${token}?nueva=1`);
 }

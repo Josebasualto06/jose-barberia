@@ -30,6 +30,7 @@ const TABLES = [
   "ml_insights",
   "booking_attempts",
   "privacy_requests",
+  "waitlist_entries",
 ] as const;
 
 function requiredEnv(name: string): string {

@@ -25,6 +25,7 @@ describe("buildClientExport (acceso y portabilidad)", () => {
       appointments: [
         { starts_at: "2026-10-12T13:00:00Z", status: "completada", price_charged: 12000, source: "public", notes: null, services: { name: "Corte" } },
       ],
+      waitlist: [{ desired_date: "2026-10-30", note: "En la tarde", notified_at: "2026-10-25T14:00:00Z", services: { name: "Corte" } }],
       timeZone: "America/Santiago",
       now: new Date("2026-10-22T15:30:00Z"),
     });
@@ -46,6 +47,7 @@ describe("buildClientExport (acceso y portabilidad)", () => {
         tratamiento_bloqueado_desde: null,
       },
       citas: [{ fecha_hora: "2026-10-12 10:00", servicio: "Corte", estado: "completada", precio_clp: 12000, reservada_por: "el cliente (web)", notas: null }],
+      lista_de_espera: [{ dia: "2026-10-30", servicio: "Corte", preferencia: "En la tarde", avisado_el: "2026-10-25 11:00" }],
     });
     expect(JSON.stringify(data)).not.toContain("foto.webp");
   });

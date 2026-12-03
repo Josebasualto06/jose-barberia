@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 // Ordenadas por frecuencia de uso diario. La configuración vive bajo "Ajustes".
 const LINKS = [
   { href: "/app", label: "Hoy", icon: HouseIcon, matches: [] as string[] },
-  { href: "/app/agenda", label: "Agenda", icon: CalendarDaysIcon, matches: [] as string[] },
+  { href: "/app/agenda", label: "Agenda", icon: CalendarDaysIcon, matches: ["/app/espera"] },
   { href: "/app/clientes", label: "Clientes", icon: UsersIcon, matches: [] as string[] },
   { href: "/app/estadisticas", label: "Números", icon: ChartColumnIcon, matches: [] as string[] },
   {
@@ -20,13 +20,13 @@ const LINKS = [
   },
 ];
 
-/** Reservas web por confirmar: se muestran como globo en "Hoy". */
+/** Citas por confirmar (reservas o cambios de hora desde la web): globo en "Hoy". */
 function Badge({ count, className }: { count: number; className?: string }) {
   if (count <= 0) return null;
   return (
     <span
       className={cn("inline-flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-4 font-semibold text-white tabular-nums", className)}
-      aria-label={`${count} reserva${count === 1 ? "" : "s"} web por confirmar`}
+      aria-label={`${count} cita${count === 1 ? "" : "s"} por confirmar`}
     >
       {count > 9 ? "9+" : count}
     </span>

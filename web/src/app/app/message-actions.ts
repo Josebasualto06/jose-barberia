@@ -10,23 +10,27 @@ const messageSchema = z.object({
   appointmentId: z.uuid(),
   kind: z.enum(["24h", "2h", "review"]),
 });
+const statusSchema = z.enum(["sent", "skipped"]);
 
-const logSchema = messageSchema.extend({ status: z.enum(["sent", "skipped"]) });
+// Las acciones reciben el destino ya enlazado con .bind() desde el servidor, pero
+// viajan por el navegador: se validan igual que cualquier entrada.
 
 /** Registra que el barbero envió (u omitió) un mensaje manual, para no ofrecérselo otra vez. */
-export async function logMessageAction(input: unknown): Promise<ActionResult> {
+export async function logMessageAction(target: unknown, status: unknown): Promise<ActionResult> {
   const { supabase, barberId } = await requireBarber();
-  const parsed = logSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Datos no válidos." };
-  const { appointmentId, kind, status } = parsed.data;
+  const parsedTarget = messageSchema.safeParse(target);
+  const parsedStatus = statusSchema.safeParse(status);
+  if (!parsedTarget.success || !parsedStatus.success) return { ok: false, error: "Datos no válidos." };
+  const { appointmentId, kind } = parsedTarget.data;
+  const statusValue = parsedStatus.data;
 
   const { error } = await supabase.from("reminder_log").insert({
     barber_id: barberId,
     appointment_id: appointmentId,
     kind,
-    status,
+    status: statusValue,
     method: "manual",
-    sent_at: status === "sent" ? new Date().toISOString() : null,
+    sent_at: statusValue === "sent" ? new Date().toISOString() : null,
   });
   // Doble toque o dos pestañas: ya quedó registrado, que es lo que se pedía.
   if (error && error.code !== "23505") {
@@ -35,12 +39,12 @@ export async function logMessageAction(input: unknown): Promise<ActionResult> {
   }
 
   revalidatePath("/app");
-  return { ok: true, message: status === "sent" ? "Marcado como enviado." : "Omitido." };
+  return { ok: true, message: statusValue === "sent" ? "Marcado como enviado." : "Omitido." };
 }
 
-export async function undoMessageAction(input: unknown): Promise<ActionResult> {
+export async function undoMessageAction(target: unknown): Promise<ActionResult> {
   const { supabase } = await requireBarber();
-  const parsed = messageSchema.safeParse(input);
+  const parsed = messageSchema.safeParse(target);
   if (!parsed.success) return { ok: false, error: "Datos no válidos." };
 
   const { error } = await supabase

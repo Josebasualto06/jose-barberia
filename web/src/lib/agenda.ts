@@ -148,12 +148,14 @@ export async function loadAppointments(supabase: Db, range: Interval) {
   return data;
 }
 
-/** Reservas hechas desde el link público que el barbero aún no confirma (de ahora en adelante). */
+/**
+ * Citas futuras que el barbero aún no confirma. Desde el panel se agenda como
+ * confirmada: una pendiente es una reserva web o un cambio de hora del cliente.
+ */
 export async function loadPendingWebBookings(supabase: Db, now: Date) {
   const { data, error } = await supabase
     .from("appointments")
     .select(APPOINTMENT_COLUMNS)
-    .eq("source", "public")
     .eq("status", "pendiente")
     .gte("starts_at", now.toISOString())
     .order("starts_at")

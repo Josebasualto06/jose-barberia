@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import { cache } from "react";
 import { z } from "zod";
 
+import { type ActionResult, serverError } from "@/lib/action-result";
 import { isValidSlug } from "@/lib/slug";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -47,7 +48,7 @@ export const loadPublicAppointment = cache(async (token: string) => {
   const { data, error } = await createAdminClient()
     .from("appointments")
     .select(
-      "starts_at, status, price_charged, public_token, services(name, duration_minutes), clients(full_name, marketing_consent), barbers(slug, full_name, business_name, city, instagram, whatsapp_phone, timezone, cancellation_notice_hours)",
+      "id, service_id, starts_at, status, price_charged, public_token, services(name, duration_minutes), clients(full_name, marketing_consent), barbers(id, slug, full_name, business_name, city, instagram, whatsapp_phone, timezone, cancellation_notice_hours, buffer_minutes, slot_step_minutes, min_notice_hours, max_advance_days)",
     )
     .eq("public_token", token)
     .maybeSingle();
@@ -74,6 +75,22 @@ export function hashIp(ip: string | null): string {
   return createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY!)
     .update(ip ?? "desconocida")
     .digest("hex");
+}
+
+/**
+ * Registra un intento público (reservar, cambiar la hora o anotarse en la lista de
+ * espera) y devuelve un error si la IP superó el límite. null = puede seguir.
+ */
+export async function rateLimitError(barberId: string, ip: string | null): Promise<ActionResult | null> {
+  const attempt = await createAdminClient().rpc("register_booking_attempt", {
+    p_barber_id: barberId,
+    p_ip_hash: hashIp(ip),
+    p_window_minutes: BOOKING_RATE_LIMIT.windowMinutes,
+    p_max_attempts: BOOKING_RATE_LIMIT.maxAttempts,
+  });
+  if (attempt.error) return serverError("publico:limite", attempt.error);
+  if (!attempt.data) return { ok: false, error: "Demasiados intentos seguidos. Espera un rato o escríbele directo al negocio." };
+  return null;
 }
 
 // Claves de prueba oficiales de Cloudflare: el widget siempre aprueba. Solo fuera de producción.

@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { PUBLIC_OUTLINE, PublicShell } from "@/components/public-shell";
+import { PublicShell } from "@/components/public-shell";
+import { DayGrid, TimeGrid } from "@/components/slot-grids";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { freeSlotsByDay } from "@/lib/agenda";
@@ -145,19 +146,7 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
                   No quedan horas libres en estas fechas.
                 </p>
               ) : (
-                <div className="grid grid-cols-3 gap-2">
-                  {openDays.map((day) => (
-                    <Link
-                      key={day}
-                      href={href({ fecha: day }, "hora")}
-                      aria-current={day === date ? "date" : undefined}
-                      className={cn(buttonVariants({ variant: day === date ? "default" : "outline" }), "h-12 flex-col gap-0", day !== date && PUBLIC_OUTLINE)}
-                    >
-                      <span className="text-xs font-normal capitalize">{formatLocalDate(day, { weekday: "short" })}</span>
-                      <span>{formatLocalDate(day, { day: "numeric", month: "short" })}</span>
-                    </Link>
-                  ))}
-                </div>
+                <DayGrid days={openDays} selected={date} hrefFor={(day) => href({ fecha: day }, "hora")} />
               )}
               {(dates.previous || dates.next) && (
                 <div className="flex justify-between">
@@ -175,6 +164,15 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
                   )}
                 </div>
               )}
+              {keys && (
+                <p className="text-sm text-muted-foreground">
+                  ¿El día que quieres está lleno?{" "}
+                  <Link href={`/reservar/${slug}/espera?servicio=${service.id}`} className="underline underline-offset-2">
+                    Anótate en la lista de espera
+                  </Link>{" "}
+                  y te avisamos si se libera una hora.
+                </p>
+              )}
             </Step>
           )}
 
@@ -188,22 +186,7 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
               {slots.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Ya no quedan horas ese día. Elige otro.</p>
               ) : (
-                <div className="grid grid-cols-4 gap-2">
-                  {slots.map((item) => (
-                    <Link
-                      key={item.time}
-                      href={href({ fecha: date, hora: item.time }, "datos")}
-                      aria-current={item.time === slot?.time ? "time" : undefined}
-                      className={cn(
-                        buttonVariants({ variant: item.time === slot?.time ? "default" : "outline" }),
-                        "h-10 tabular-nums",
-                        item.time !== slot?.time && PUBLIC_OUTLINE,
-                      )}
-                    >
-                      {item.time}
-                    </Link>
-                  ))}
-                </div>
+                <TimeGrid times={slots.map((item) => item.time)} selected={slot?.time} hrefFor={(time) => href({ fecha: date, hora: time }, "datos")} />
               )}
             </Step>
           )}

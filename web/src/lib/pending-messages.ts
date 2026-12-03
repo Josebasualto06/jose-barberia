@@ -51,12 +51,11 @@ export async function loadPendingMessages(supabase: Db, barber: Barber, now: Dat
 
 export type PendingMessages = Awaited<ReturnType<typeof loadPendingMessages>>;
 
-/** Reservas web pendientes de confirmar desde ahora en adelante (aviso en la barra). */
+/** Citas futuras por confirmar, el mismo criterio que loadPendingWebBookings (globo en la barra). */
 export async function countPendingWebBookings(supabase: Db, now: Date): Promise<number> {
   const { count, error } = await supabase
     .from("appointments")
     .select("id", { count: "exact", head: true })
-    .eq("source", "public")
     .eq("status", "pendiente")
     .gte("starts_at", now.toISOString());
   if (error) throw new Error(`appointments: ${error.message}`);

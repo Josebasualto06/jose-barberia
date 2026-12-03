@@ -22,6 +22,8 @@ type ExportInput = {
     notes: string | null;
     services: { name: string } | null;
   }[];
+  /** Anotaciones vigentes en la lista de espera (las vencidas se borran a diario). */
+  waitlist?: { desired_date: string; note: string | null; notified_at: string | null; services: { name: string } | null }[];
   timeZone: string;
   now: Date;
 };
@@ -36,7 +38,7 @@ const local = (instant: string, timeZone: string) => {
  * JSON = formato electrónico estructurado y de uso común. Claves en español para
  * que el cliente lo entienda al abrirlo.
  */
-export function buildClientExport({ business, client, appointments, timeZone, now }: ExportInput) {
+export function buildClientExport({ business, client, appointments, waitlist = [], timeZone, now }: ExportInput) {
   const at = (instant: string | null) => (instant ? local(instant, timeZone) : null);
   return {
     generado_el: local(now.toISOString(), timeZone),
@@ -62,6 +64,12 @@ export function buildClientExport({ business, client, appointments, timeZone, no
       precio_clp: appointment.price_charged,
       reservada_por: appointment.source === "public" ? "el cliente (web)" : "el barbero",
       notas: appointment.notes,
+    })),
+    lista_de_espera: waitlist.map((entry) => ({
+      dia: entry.desired_date,
+      servicio: entry.services?.name ?? null,
+      preferencia: entry.note,
+      avisado_el: at(entry.notified_at),
     })),
   };
 }

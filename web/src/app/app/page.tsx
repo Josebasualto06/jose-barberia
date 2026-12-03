@@ -10,6 +10,7 @@ import { getBarber, requireBarber } from "@/lib/auth/require-barber";
 import { formatCLP } from "@/lib/money";
 import { loadPendingMessages } from "@/lib/pending-messages";
 import { displayName } from "@/lib/public-booking";
+import { loadWaitlist } from "@/lib/waitlist";
 import { formatLocalDate, formatTime, utcToZonedParts } from "@/lib/time";
 
 import { AppointmentCard } from "./agenda/appointment-card";
@@ -26,10 +27,11 @@ export default async function TodayPage() {
   const now = new Date();
   const today = utcToZonedParts(now, tz).date;
 
-  const [appointments, webPending, messages, services, hours] = await Promise.all([
+  const [appointments, webPending, messages, waitlist, services, hours] = await Promise.all([
     loadAppointments(supabase, dayBoundsUtc(today, tz)),
     loadPendingWebBookings(supabase, now),
     loadPendingMessages(supabase, barber, now),
+    loadWaitlist(supabase, barber, now),
     supabase.from("services").select("id", { count: "exact", head: true }).eq("active", true),
     supabase.from("business_hours").select("id", { count: "exact", head: true }),
   ]);
@@ -103,8 +105,10 @@ export default async function TodayPage() {
 
       {webPending.length > 0 && (
         <section>
-          <h2 className="mb-1 font-semibold">Reservas web por confirmar ({webPending.length})</h2>
-          <p className="mb-2 text-sm text-muted-foreground">Ábrelas para confirmarlas o escribirle al cliente.</p>
+          <h2 className="mb-1 font-semibold">Por confirmar ({webPending.length})</h2>
+          <p className="mb-2 text-sm text-muted-foreground">
+            Reservas y cambios de hora que tus clientes hicieron desde su link. Ábrelas para confirmarlas o escribirles.
+          </p>
           <div className="flex flex-col gap-2">
             {webPending.map((appointment) => (
               <AppointmentCard key={appointment.id} appointment={appointment} timeZone={tz} showDate />
@@ -113,7 +117,14 @@ export default async function TodayPage() {
         </section>
       )}
 
-      <PendingMessagesSection messages={messages} timeZone={tz} businessName={displayName(barber)} reviewUrl={barber.review_url} />
+      <PendingMessagesSection
+        messages={messages}
+        waitlist={waitlist}
+        timeZone={tz}
+        businessName={displayName(barber)}
+        slug={barber.slug}
+        reviewUrl={barber.review_url}
+      />
 
       {next && (
         <section>

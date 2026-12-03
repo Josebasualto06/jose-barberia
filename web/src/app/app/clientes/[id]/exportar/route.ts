@@ -12,15 +12,16 @@ export async function GET(_request: Request, { params }: RouteContext<"/app/clie
 
   const { supabase } = await requireBarber();
   const barber = await getBarber();
-  const [client, appointments] = await Promise.all([
+  const [client, appointments, waitlist] = await Promise.all([
     supabase.from("clients").select("*").eq("id", id).is("anonymized_at", null).maybeSingle(),
     supabase
       .from("appointments")
       .select("starts_at, status, price_charged, source, notes, services(name)")
       .eq("client_id", id)
       .order("starts_at"),
+    supabase.from("waitlist_entries").select("desired_date, note, notified_at, services(name)").eq("client_id", id).order("desired_date"),
   ]);
-  if (client.error || appointments.error) return new Response("No se pudo exportar", { status: 500 });
+  if (client.error || appointments.error || waitlist.error) return new Response("No se pudo exportar", { status: 500 });
   if (!client.data) return new Response("Cliente no encontrado", { status: 404 });
 
   const now = new Date();
@@ -28,6 +29,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/app/clie
     business: { name: displayName(barber), contact: barber.privacy_email ?? barber.whatsapp_phone },
     client: client.data,
     appointments: appointments.data,
+    waitlist: waitlist.data,
     timeZone: barber.timezone,
     now,
   });

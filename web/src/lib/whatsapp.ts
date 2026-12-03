@@ -34,6 +34,29 @@ export function reviewMessage({
   return optOutUrl ? `${base}\n\nSi no quieres recibir más mensajes como este: ${optOutUrl}` : `${base}\n\nSi no quieres recibir más mensajes como este, respóndenos "NO".`;
 }
 
+/** Lista de espera: no es una reserva, así que se dice que la hora es de quien la tome primero. */
+export function waitlistMessage({
+  clientName,
+  businessName,
+  serviceName,
+  day,
+  times,
+  bookingUrl,
+}: {
+  clientName: string;
+  businessName: string;
+  serviceName: string;
+  day: string;
+  times: string[];
+  bookingUrl: string | null;
+}): string {
+  const shown = times.slice(0, 4).join(", ") + (times.length > 4 ? " y otras" : "");
+  const base = `Hola ${clientName}! Se liberó una hora en ${businessName} para ${serviceName} el ${day}: ${shown}.`;
+  return bookingUrl
+    ? `${base} Si la quieres, resérvala aquí (es de quien la tome primero): ${bookingUrl}`
+    : `${base} Si la quieres, respóndeme y te la reservo (es de quien la tome primero).`;
+}
+
 /** URL absoluta de la app (NEXT_PUBLIC_SITE_URL), o null si no está configurada. */
 export function absoluteUrl(path: string): string | null {
   const base = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "");

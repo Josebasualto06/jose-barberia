@@ -1,4 +1,4 @@
-import { CalendarPlusIcon, MessageCircleIcon } from "lucide-react";
+import { CalendarClockIcon, CalendarPlusIcon, MessageCircleIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -33,7 +33,7 @@ const STATUS: Record<string, { label: string; tone: string }> = {
 
 export default async function AppointmentPage({ params, searchParams }: PageProps<"/cita/[token]">) {
   const { token } = await params;
-  const { nueva } = await searchParams;
+  const { nueva, cambiada } = await searchParams;
   const appointment = await loadPublicAppointment(token);
   if (!appointment?.barbers || !appointment.services) notFound();
 
@@ -63,8 +63,13 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
       {nueva === "1" && active && (
         <Alert>
           <AlertDescription>
-            ¡Listo! Tu hora quedó reservada. Guarda este link: con él puedes ver o cancelar tu hora.
+            ¡Listo! Tu hora quedó reservada. Guarda este link: con él puedes ver, cambiar o cancelar tu hora.
           </AlertDescription>
+        </Alert>
+      )}
+      {cambiada === "1" && active && (
+        <Alert>
+          <AlertDescription>Listo, cambiaste tu hora. {name} la confirmará pronto.</AlertDescription>
         </Alert>
       )}
 
@@ -100,10 +105,15 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
             <CalendarPlusIcon /> Agregar a mi calendario
           </a>
           {cancellable ? (
-            <CancelButton token={token} />
+            <>
+              <Link href={`/cita/${token}/cambiar`} className={cn(buttonVariants({ variant: "outline" }), "h-11", PUBLIC_OUTLINE)}>
+                <CalendarClockIcon /> Cambiar hora
+              </Link>
+              <CancelButton token={token} />
+            </>
           ) : (
             <p className="text-center text-xs text-muted-foreground">
-              Para cancelar con menos de {barber.cancellation_notice_hours} h de aviso, escríbele directo a {name}.
+              Para cambiar o cancelar con menos de {barber.cancellation_notice_hours} h de aviso, escríbele directo a {name}.
             </p>
           )}
         </div>
