@@ -1,6 +1,6 @@
 # Contexto para IA — JB Barbería
 
-> Lee esto antes de tocar código. Estado al 2026-11-26. Si algo aquí contradice
+> Lee esto antes de tocar código. Estado al 2026-12-03. Si algo aquí contradice
 > al código o a `git log`, manda el código; actualiza este archivo.
 
 ## Qué es
@@ -29,7 +29,8 @@ Orden acordado con José (2026-11-26):
    no mostrar predicciones hasta que un modelo supere el baseline con datos reales.
 5. **Fase 7b** al final: Excel y PDF mensual.
 
-La Fase 5b (privacidad) quedó **aprobada** el 2026-11-26.
+La Fase 5b (privacidad) quedó **aprobada** el 2026-11-26. Las fases 8, 10 (código), 5c, 9 y 7b se
+implementaron el 2026-12-03 en ese orden (un commit por fase, sin push) y esperan la revisión de José.
 
 ## Estructura del repo
 
@@ -37,7 +38,7 @@ La Fase 5b (privacidad) quedó **aprobada** el 2026-11-26.
 jose_barberia/                 ← repo git propio (NO el repo padre "New project/")
 ├── supabase/                  ← esquema = contrato compartido entre web/ y data-science/
 │   ├── config.toml            ← config local endurecida (auth, storage 5 MiB)
-│   ├── migrations/            ← SQL versionado (init → … → 20261022130000_private_range_type.sql)
+│   ├── migrations/            ← SQL versionado (init → … → 20261203150000_ml_switch.sql)
 │   └── templates/confirmation.html  ← email con token_hash
 ├── web/                       ← app Next.js (todo el código nuevo vive aquí)
 │   ├── src/app/(auth)/        ← login, actions.ts (Server Actions)
@@ -45,10 +46,13 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 │   ├── src/app/auth/confirm/  ← route handler de confirmación de email
 │   ├── src/lib/supabase/      ← server.ts | admin.ts | proxy.ts | database.types.ts
 │   ├── src/lib/validation/    ← esquemas zod compartidos cliente/servidor
+│   ├── src/app/api/           ← cron/daily, cron/retention (CRON_SECRET), health
+│   ├── src/instrumentation.ts ← aviso de variables faltantes + una línea "[error]" por falla
 │   ├── src/proxy.ts           ← Next 16: reemplaza a middleware.ts
-│   ├── scripts/               ← db.mts (push/types), verify-rls.mts (e2e)
+│   ├── scripts/               ← db.mts (push/types), verify-rls.mts, seed-demo.mts, create-owner.mts
+│   ├── e2e/                   ← Playwright: un recorrido largo en vista celular
 │   └── tests/                 ← db/ (PGlite + shim Supabase), unit/
-└── data-science/              ← aún no existe (Fase 9)
+└── data-science/              ← Python (jb_ml): modelos de inasistencia y demanda (Fase 9)
 ```
 
 ## Stack y versiones (verificadas)
@@ -58,8 +62,11 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
   `Button` no tiene `asChild`; para links usar `buttonVariants()` sobre `<Link>`.
 - Supabase: `@supabase/supabase-js` 2.117, `@supabase/ssr` 0.12, CLI 2.118 (devDependency).
 - zod **4** (`z.email()`, `z.flattenError()`), react-hook-form 7 + `@hookform/resolvers` 5.
-- Vitest 5 + PGlite 0.5 para tests. Node 24, npm 11.
-- Pendiente: Recharts (Fase 7), Python 3.11+ con pandas/scikit-learn/statsmodels (Fase 9).
+- Vitest 5 + PGlite 0.5 para tests; Playwright para e2e. Node 24, npm 11. Recharts 3 (gráficos).
+- Reportes: `write-excel-file` (xlsx; solo depende de fflate) y `pdf-lib` (fuentes estándar como datos JS,
+  sin leer el disco: funciona en Vercel; solo cubren WinAnsi, ver `toWinAnsi()`).
+- `data-science/`: Python 3.11+ (probado con 3.13) con pandas, numpy, scikit-learn, scipy, psycopg 3.
+  Entorno en `data-science/.venv` (ignorado por git).
 
 ### Next.js 16 — diferencias que rompen código de tutoriales
 - `middleware.ts` → **`src/proxy.ts`** con `export function proxy()`; runtime Node.js.
@@ -73,8 +80,8 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Servidor de desarrollo (localhost:3000) |
-| `npm test` | ~190 tests: RLS/constraints/triggers en PGlite + unitarios (incl. cambio de hora de Chile). Sin Docker ni red |
-| `npm run e2e` | Build + recorrido completo en navegador real (Edge, vista celular) con cuenta temporal contra Supabase; falla ante cualquier error de JS |
+| `npm test` | ~320 tests: RLS/constraints/triggers en PGlite + unitarios (incl. cambio de hora de Chile). Sin Docker ni red |
+| `npm run e2e` | Build + recorrido completo en navegador real (Edge, vista celular) con cuenta temporal contra Supabase; falla ante cualquier error de JS. Sin Edge: `npm run build` y `E2E_CHROMIUM="<chrome.exe>" npx playwright test` (en este PC: `$LOCALAPPDATA/ms-playwright/chromium-1228/chrome-win64/chrome.exe`) |
 | `npm run typecheck` / `npm run lint` / `npm run build` | Validación; deben quedar en verde antes de commitear |
 | `npm run db:push -- --dry-run` | Muestra migraciones pendientes contra Supabase Cloud |
 | `npm run db:push` | Aplica migraciones (usa `SUPABASE_DB_URL`, redacta la contraseña) |
@@ -82,8 +89,12 @@ jose_barberia/                 ← repo git propio (NO el repo padre "New projec
 | `npm run db:verify -- --yes` | E2E contra Supabase real: 2 cuentas, acceso cruzado, anon, RPC de reserva pública cerrada, 10 reservas simultáneas (11 checks) |
 | `npm run create-owner` | Crea la cuenta única del barbero (terminal interactiva) |
 | `npm run seed-demo -- --yes` | Borra y recrea la cuenta DEMO (`demo@jb-barberia.example`) con ~700 citas ficticias realistas; imprime la contraseña. Nunca toca la cuenta real |
+| `npm run seed-demo -- --yes --refresh` | Igual, pero conserva el usuario y la contraseña: solo reemplaza los datos (al día de hoy). Deja `ml_enabled` encendido |
 
 También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web/`).
+
+Desde `data-science/` (ver su README): `.venv/Scripts/python -m pytest` (25 tests sintéticos),
+`.venv/Scripts/python -m jb_ml --dry-run` (entrena y evalúa sin escribir) y `-m jb_ml` (guarda corridas).
 
 ## Base de datos — invariantes que NO se deben romper
 
@@ -104,16 +115,25 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
   (`anonymized_at`); usar `formatPhone()` (acepta null) y nunca armar un link de WhatsApp sin teléfono.
 - Consentimientos separados: `privacy_accepted_at` (requisito para reservar) ≠
   `marketing_consent` + `marketing_consent_at` (opcional). Ley 19.628.
-- Tablas `ml_*` y `reminder_log`: el barbero solo **lee**; escribe `service_role`
-  (job de Python / cron). En `ml_insights` solo puede cambiar `dismissed`.
+- Tablas `ml_*`: el barbero solo **lee**; escribe `service_role` (job de `data-science/`). En `ml_insights`
+  solo puede cambiar `dismissed`. A lo más **una corrida promovida** por barbero y modelo
+  (`ml_runs_one_promoted_idx`): el job baja la anterior antes de insertar la nueva.
+- `reminder_log`: el barbero inserta y borra **solo envíos manuales** (`method = 'manual'`, estado
+  `sent`/`skipped`); `sent` exige `sent_at`. Tipos: `24h`, `2h`, `review`. Cambiar la hora de una cita
+  borra sus recordatorios 24h/2h (trigger `appointments_reset_reminders`) para que se vuelvan a ofrecer.
+- `waitlist_entries`: una por cliente, servicio y día; se borran solas cuando pasa el día (cron diario)
+  y al anonimizar al cliente.
 
 ### Seguridad / RLS
 - RLS activo en **todas** las tablas (`(select auth.uid())` en las políticas).
 - `anon` **sin ningún privilegio**. Lo público (reserva, link de cita) pasa por
   Server Actions/Route Handlers que validan slug o `public_token` y usan `admin.ts`.
 - **Con `admin.ts` no hay RLS: toda consulta filtra `barber_id` explícito** (ver `src/lib/agenda.ts`).
-  Las funciones `book_public_appointment`, `cancel_public_appointment` y `register_booking_attempt`
-  solo las ejecuta `service_role` (revocadas a `anon` y `authenticated`).
+  Las funciones `book_public_appointment`, `cancel_public_appointment`, `register_booking_attempt`,
+  `reschedule_public_appointment`, `join_public_waitlist`, `purge_expired_data` y
+  `clients_past_retention_all` solo las ejecuta `service_role` (revocadas a `anon` y `authenticated`).
+- Rutas de cron (`/api/cron/*`): exigen `Authorization: Bearer $CRON_SECRET` (comparación en tiempo
+  constante, `src/lib/cron.ts`); el `proxy` no las toca. `/api/health` no expone datos.
 - Ojo: los default privileges de Supabase dan `EXECUTE` a `authenticated` en funciones nuevas;
   revocarlo explícitamente si la función no es para el barbero.
 - Se revocó `EXECUTE` de todas las funciones de `public` (Supabase expone funciones como RPC).
@@ -152,7 +172,7 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
   validar tipo real con `detectImageType()` (bytes) y mostrar con `signedPhotoUrls()` (1 h).
   Nunca URLs públicas ni `next/image` optimizado para fotos privadas (`unoptimized`).
 - Búsquedas en `.or()` de PostgREST: siempre pasar el texto por `sanitizeSearch()`.
-- Navegación del panel: Hoy, Agenda, Clientes, Ajustes (hub).
+- Navegación del panel: Hoy, Agenda, Clientes, Números (Estadísticas), Ajustes (hub). Lista de espera bajo Agenda; Privacidad bajo Ajustes.
 - **Horas libres: siempre `computeFreeSlots()` (`src/lib/availability.ts`)**, vía `freeSlotsFor()` (`src/lib/agenda.ts`).
   Para la reserva pública usar `publicBooking: true` (anticipación mínima/máxima, solo servicios activos). La BD (`23P01`) es el árbitro final.
 - **Reserva pública** (`/reservar/[slug]`, `/cita/[token]`, `src/lib/public-booking.ts`), en este orden:
@@ -181,15 +201,39 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
 - **Privacidad (Ley 21.719)**: supresión = `anonymize_client()` + borrar la carpeta del cliente en Storage
   (`src/lib/anonymize.ts`); los anonimizados no aparecen en listas, búsquedas ni "mejores clientes", pero sus
   citas cuentan en las estadísticas. Bloqueados (`blocked_at`) fuera de toda lista para contactar. Conservación
-  = `barbers.retention_years` (José: 3) vía `clients_past_retention()`; hoy se anonimiza a mano en
-  /app/privacidad, en la Fase 10 con un cron mensual. Oposición a promociones desde /cita con
+  = `barbers.retention_years` (José: 3) vía `clients_past_retention()`; se puede anonimizar a mano en
+  /app/privacidad y el cron mensual `/api/cron/retention` lo hace solo. Oposición a promociones desde /cita con
   `revoke_marketing_by_token` (service_role). Plazo de respuesta de referencia: 30 días corridos
   (`RESPONSE_DAYS`, de guías secundarias: confirmar en el texto oficial). Si cambia el aviso de privacidad,
   actualizar `PRIVACY_NOTICE_UPDATED`. Toda pantalla pública usa `PublicShell privacyHref`.
 - Gráficos: seguir la skill `dataviz` (una serie = un azul validado `#2a78d6`, barras ≤24px, tabla "Ver datos",
   validar colores con su script). Mapa de ocupación = 5 tramos ordinales validados + gris para cerrado.
-- ML real (Fase 9) solo con ~3–6 meses de datos reales y superando un baseline; la cuenta demo sirve para
-  probar el pipeline (`web/scripts/demo-data.ts`, determinista).
+- **Mensajes a clientes (Fase 8)**: por WhatsApp manual (`wa.me` con el texto listo); "Mensajes por
+  enviar" en Hoy (`src/lib/pending-messages.ts`, reglas puras en `src/lib/reminders.ts`): recordatorio
+  del día anterior y de las próximas 3 h (si se reservó antes de ese día), lista de espera con horas
+  libres y pedir reseña (completadas de los últimos 7 días, solo con `marketing_consent`, una vez por
+  cliente; todo pedido de reseña incluye cómo dejar de recibir mensajes). Al tocar "Enviar" se registra
+  en `reminder_log`, con "Deshacer". Nunca a bloqueados ni anonimizados (`isContactable()`).
+- "Por confirmar" (Hoy y globo de la barra) = **todas las citas futuras en `pendiente`**: reservas web
+  y cambios de hora hechos por el cliente desde su link.
+- Correo al barbero (Resend, `src/lib/email.ts`): aviso de reserva nueva o cambio de hora, **sin datos
+  del cliente** (solo servicio y hora), enviado con `after()` para no demorar la respuesta.
+- **Cambio de hora desde /cita (Fase 5c)**: mismo plazo que cancelar (contado desde la hora actual),
+  la hora nueva debe estar en `freeSlotsFor(publicBooking, excludeAppointmentId)` y la cita vuelve a
+  `pendiente` con nota de la hora anterior. Lista de espera pública en `/reservar/[slug]/espera`
+  (mismo rate limit y Turnstile); el barbero avisa por WhatsApp desde Hoy o `/app/espera`.
+- **Predicciones (Fase 9)**: interruptor `barbers.ml_enabled` (apagado por defecto) en Estadísticas.
+  La web solo muestra corridas **promovidas** (`src/lib/ml.ts`); las reglas de promoción viven en
+  `data-science/src/jb_ml/config.py` (90+ días, división temporal, muestras mínimas, ganarle al
+  baseline y mejora consistente por bootstrap). El job solo lee fechas/estado/servicio de las citas
+  (nunca nombres, teléfonos ni notas), excluye clientes bloqueados y filtra `barber_id` en toda
+  consulta. Con el interruptor encendido, el aviso público de privacidad agrega una línea. El riesgo de
+  inasistencia es una estimación: la app no toma decisiones con él. ML real solo con ~3–6 meses de
+  datos reales; la cuenta demo (`seed-demo -- --refresh`) sirve para probar el pipeline.
+- **Reportes (Fase 7b)**: `/app/reportes/excel?mes=YYYY-MM|todo` y `/app/reportes/pdf?mes=YYYY-MM`
+  (route handlers con `requireBarber()`, RLS). Excel sin notas y sin clientes anonimizados ni bloqueados;
+  PDF solo con totales (mismos `stats_*` que Estadísticas, `summarize()` en `business-metrics.ts`).
+  Consultas que pueden pasar de 1000 filas: paginar (`fetchAll()` en `src/lib/report-data.ts`).
 - Sin comentarios obvios; comentar solo el porqué no evidente.
 
 ## Entorno — trampas conocidas
@@ -203,6 +247,11 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
   ni `SUPABASE_DB_URL` en el chat; los scripts los leen del archivo.
 - npm 11 bloquea `postinstall` no aprobados (`npm install-scripts ls`).
 - Al probar la app con `next start`, detener el proceso al terminar.
+- Edge no está instalado en este PC: el e2e corre con `E2E_CHROMIUM` (ver Comandos).
+- En Git Bash, Python escribe en cp1252 si la salida no es la consola: `jb_ml` fuerza UTF-8; en
+  scripts sueltos usar `PYTHONUTF8=1`.
+- Al editar con scripts de shell, las barras invertidas de regex (`\s`, `\d`) se pierden con facilidad:
+  usar la herramienta de edición o heredocs con `<<'EOF'`.
 
 ## Proceso de trabajo
 
@@ -223,13 +272,13 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
 | 4 | Agenda diaria/semanal, CRUD de citas, horas libres (incluye test de cambio de horario de Chile) | ✅ aprobada; José la usa desde el celular por Wi-Fi |
 | 5 | `/reservar/[slug]`: Turnstile, consentimiento, rate limiting, link por `public_token` | ✅ aprobada por José (2026-10-18). Incluye .ics, aviso de privacidad y "Reservas web por confirmar" en Hoy |
 | 5b | **Privacidad (Ley 21.719, vigente desde 1-dic-2026)**: exportar/anonimizar/bloquear cliente, quitar promociones en 1 clic desde /cita, aviso según art. 14 ter, plazo de conservación (anonimizar inactivos), procedimiento de brechas y registro de solicitudes. **Sin** casilla de permiso de fotos ni aviso en notas (decisión de José, 2026-10-18); el aviso de privacidad sí menciona las fotos. Incluye mover `timerange` a esquema `private` | ✅ aprobada por José (2026-11-26) |
-| 5c | Reserva online v2: el cliente **cambia la hora desde su link** (mismo plazo que cancelar) y **lista de espera** (aviso manual por WhatsApp hasta automatizar con la 8) | — después de 8 y 10 |
+| 5c | Reserva online v2: el cliente **cambia la hora desde su link** (mismo plazo que cancelar) y **lista de espera** (aviso manual por WhatsApp hasta automatizar con la 8) | ✅ implementada 2026-12-03 (migración `20261203140000`, aplicada); espera revisión de José |
 | 6 | Migración desde SQLite | ❌ descartada: la Flask solo tenía datos de prueba (José, 2026-10-08) |
-| 7b | Reportes: **exportar citas/clientes a Excel** y **reporte mensual en PDF** | — al final (decisión 2026-11-26) |
+| 7b | Reportes: **exportar citas/clientes a Excel** y **reporte mensual en PDF** | ✅ implementada 2026-12-03 (Estadísticas → Descargar reportes); espera revisión de José |
 | 7 | Dashboard con métricas en SQL (GROUP BY) + Recharts | ✅ adelantada (antes de la 5) a pedido de José: `/app/estadisticas` + ideas por reglas + cuenta demo; v2: meta del mes, ingreso por hora abierta, perdido por inasistencias, mejores clientes 80/20 + alerta VIP, nuevos vs recurrentes |
-| 8 | Recordatorios WhatsApp 24 h / 2 h con Vercel Cron, idempotentes; aviso al barbero de reserva nueva; **pedir reseña después de la cita** (link de reseña en Negocio; automático solo a quien aceptó promociones) | — **prioridad** (José, 2026-11-26). Primera entrega: `wa.me` manual; API pagada opcional después |
-| 9 | Data Science en `data-science/`: andamiaje + interruptor `ml_enabled`; predicciones visibles solo con `ml_runs.promoted` que gane al baseline | — se puede **preparar ahora**; no promover modelos hasta 3–6 meses de datos reales |
-| 10 | Deploy en Vercel, RLS en prod, backups, monitoreo | — en curso (José, 2026-12-03): código en GitHub privado (`origin` → `Josebasualto06/jose-barberia`, rama `master`) y `web/vercel.json` (región `gru1`, junto a Supabase). Falta: reactivar Supabase, importar en Vercel y configurar Auth/Turnstile (pasos en README). El cron real de la 8 necesita prod |
+| 8 | Recordatorios WhatsApp 24 h / 2 h con Vercel Cron, idempotentes; aviso al barbero de reserva nueva; **pedir reseña después de la cita** (link de reseña en Negocio; automático solo a quien aceptó promociones) | ✅ implementada 2026-12-03 con `wa.me` manual ("Mensajes por enviar" en Hoy, registro en `reminder_log`) + correo al barbero por Resend; espera revisión de José. API pagada de WhatsApp: opcional después |
+| 9 | Data Science en `data-science/`: andamiaje + interruptor `ml_enabled`; predicciones visibles solo con `ml_runs.promoted` que gane al baseline | ✅ andamiaje 2026-12-03: modelos de inasistencia y demanda, probados con la demo (ambos promovidos con datos ficticios). La cuenta real sigue con el interruptor apagado: **no encenderlo hasta 3–6 meses de datos reales**. El job se corre a mano (mensual) |
+| 10 | Deploy en Vercel, RLS en prod, backups, monitoreo | 🟡 código listo 2026-12-03: crons (`/api/cron/daily`, `/api/cron/retention`), `/api/health`, cabeceras de seguridad, log de errores, aviso de variables faltantes. Supabase reactivado y migraciones aplicadas. **Falta (José)**: importar en Vercel, variables, `CRON_SECRET`, dominio en Resend, Turnstile real, planes Pro, monitor de uptime (pasos en README) |
 | 11 | Abrir a otros barberos / dueños con varios barberos / cobro | ❌ **fuera de este repo**. Este producto queda para barbero individual. Escalar = otra app, usando esta como prototipo |
 
 
@@ -243,8 +292,7 @@ También funcionan desde la raíz del repo (`package.json` raíz reenvía a `web
 1. Antes de producción: SMTP propio (p. ej. Resend) para recuperar contraseña; revisar Logs → Auth.
 2. Antes de producción: claves reales de Turnstile (Cloudflare, con el dominio de Vercel) y revisar el
    aviso de privacidad (`/reservar/[slug]/privacidad`) con un abogado.
-3. Clientes con citas no se pueden borrar (FK). El aviso de privacidad ofrece eliminación: al primer pedido de supresión (Ley 19.628),
-   implementar anonimización (nombre/teléfono/notas/foto) conservando las citas para estadísticas.
+3. ✅ Clientes con citas no se pueden borrar (FK): la supresión es la anonimización de la Fase 5b.
 4. Borrar la cuenta de un barbero no borra sus fotos en Storage (no hay FK): limpiar por carpeta.
 
 Nota: en desarrollo Next registra los argumentos de Server Actions; está desactivado con
@@ -261,7 +309,7 @@ Nota: en desarrollo Next registra los argumentos de Server Actions; está desact
 ### Decisiones abiertas
 - Plan Supabase: el gratuito se pausa tras 7 días sin uso y no tiene backups diarios →
   **pasó el 2026-10-22** (proyecto pausado; su dominio ni resuelve DNS). Pro antes de producción.
-  Seguía pausado el 2026-12-03: se reactiva en el panel con **Resume project** hasta el **2027-01-20**
-  (90 días desde la pausa); después solo queda bajar el backup y cargarlo en un proyecto nuevo.
+  Se reactivó el 2026-12-03 (Resume project) y se aplicaron las migraciones de las fases 8–9. Sigue en el
+  plan gratuito: **se vuelve a pausar tras 7 días sin uso** hasta pasar a Pro.
 - Vercel: su DPA solo cubre Pro/Enterprise → Pro para uso real.
 - Correos de Auth en producción necesitan SMTP propio (el de Supabase tiene un límite muy bajo).

@@ -1,10 +1,12 @@
 # JB Barbería
 
 App web para barberos independientes (1 cuenta = 1 barbero): agenda, clientes,
-reserva online por link público y estadísticas del propio negocio.
+reserva online por link público (con cambio de hora y lista de espera), recordatorios por
+WhatsApp, estadísticas, reportes en Excel/PDF y predicciones (beta) del propio negocio.
 
 - **App:** `web/` — Next.js 16 + TypeScript + Tailwind + shadcn/ui.
 - **Base de datos:** `supabase/migrations/` — Postgres en Supabase con RLS en todas las tablas.
+- **Predicciones:** `data-science/` — Python (pandas, scikit-learn); ver su [README](data-science/README.md).
 - **Contexto técnico, reglas y estado de las fases:** [`CONTEXTO_IA.md`](CONTEXTO_IA.md).
 
 ## Puesta en marcha
@@ -22,8 +24,12 @@ La cuenta del barbero se crea con `npm run create-owner` (los registros público
 
 ```bash
 npm run lint && npm run typecheck && npm test   # sin red ni Docker
-npm run e2e                                     # navegador real contra Supabase
+npm run e2e                                     # navegador real (Edge) contra Supabase
+cd ../data-science && .venv/Scripts/python -m pytest   # modelos, con datos sintéticos
 ```
+
+Sin Edge instalado, el e2e usa un Chromium local: `npm run build` y luego
+`E2E_CHROMIUM="<ruta a chrome.exe>" npx playwright test` (Chromium de Playwright: `npx playwright install chromium`).
 
 ## Despliegue (Vercel)
 
@@ -57,7 +63,7 @@ y vuelve a desplegar con cada push a `master`.
 
 | Ruta | Cuándo (UTC) | Qué hace |
 |---|---|---|
-| `/api/cron/daily` | todos los días 07:00 | Borra la huella de IP de los intentos de reserva con más de 24 h (lo que promete el aviso de privacidad) |
+| `/api/cron/daily` | todos los días 07:00 | Borra la huella de IP de los intentos de reserva con más de 24 h y las anotaciones de la lista de espera cuyo día ya pasó (lo que promete el aviso de privacidad) |
 | `/api/cron/retention` | día 1 de cada mes 08:00 | Anonimiza a los clientes que superan el plazo de conservación de su barbero (con fotos) |
 
 Vercel las llama con `Authorization: Bearer $CRON_SECRET`; sin ese encabezado responden 401. En el plan
