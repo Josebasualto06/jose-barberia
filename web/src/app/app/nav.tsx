@@ -16,9 +16,22 @@ const LINKS = [
     href: "/app/ajustes",
     label: "Ajustes",
     icon: SettingsIcon,
-    matches: ["/app/negocio", "/app/horarios", "/app/bloqueos", "/app/servicios"],
+    matches: ["/app/negocio", "/app/horarios", "/app/bloqueos", "/app/servicios", "/app/privacidad"],
   },
 ];
+
+/** Reservas web por confirmar: se muestran como globo en "Hoy". */
+function Badge({ count, className }: { count: number; className?: string }) {
+  if (count <= 0) return null;
+  return (
+    <span
+      className={cn("inline-flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-4 font-semibold text-white tabular-nums", className)}
+      aria-label={`${count} reserva${count === 1 ? "" : "s"} web por confirmar`}
+    >
+      {count > 9 ? "9+" : count}
+    </span>
+  );
+}
 
 function isActive(pathname: string, href: string, matches: string[]) {
   if (href === "/app") return pathname === "/app";
@@ -26,7 +39,7 @@ function isActive(pathname: string, href: string, matches: string[]) {
 }
 
 /** Barra superior en escritorio. */
-export function TopNav() {
+export function TopNav({ pendingToday = 0 }: { pendingToday?: number }) {
   const pathname = usePathname();
   return (
     <nav className="hidden gap-1 md:flex" aria-label="Secciones">
@@ -43,6 +56,7 @@ export function TopNav() {
             )}
           >
             {label}
+            {href === "/app" && <Badge count={pendingToday} className="ml-1" />}
           </Link>
         );
       })}
@@ -51,7 +65,7 @@ export function TopNav() {
 }
 
 /** Barra inferior en el celular, al alcance del pulgar. */
-export function BottomNav() {
+export function BottomNav({ pendingToday = 0 }: { pendingToday?: number }) {
   const pathname = usePathname();
   return (
     <nav
@@ -70,7 +84,10 @@ export function BottomNav() {
               active && "font-medium text-foreground",
             )}
           >
-            <Icon className="size-5" aria-hidden />
+            <span className="relative">
+              <Icon className="size-5" aria-hidden />
+              {href === "/app" && <Badge count={pendingToday} className="absolute -top-1.5 -right-2.5" />}
+            </span>
             {label}
           </Link>
         );

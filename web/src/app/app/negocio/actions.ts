@@ -26,6 +26,9 @@ export async function updateBusinessSettings(input: unknown): Promise<ActionResu
       min_notice_hours: settings.minNoticeHours,
       max_advance_days: settings.maxAdvanceDays,
       cancellation_notice_hours: settings.cancellationNoticeHours,
+      review_url: settings.reviewUrl,
+      remind_day_before: settings.remindDayBefore,
+      remind_same_day: settings.remindSameDay,
     })
     .eq("id", barberId);
 

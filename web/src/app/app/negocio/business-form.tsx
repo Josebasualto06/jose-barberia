@@ -2,7 +2,7 @@
 
 import { FormFieldset } from "@/components/form-fieldset";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { type FieldPath, useForm, useWatch } from "react-hook-form";
+import { Controller, type FieldPath, useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { Switch } from "@/components/ui/switch";
 import { handleActionResult } from "@/lib/forms";
 import { slugify } from "@/lib/slug";
 import { type BusinessSettingsInput, businessSettingsSchema, SLOT_STEPS } from "@/lib/validation/business";
@@ -182,6 +183,42 @@ export function BusinessForm({ defaultValues, siteUrl }: { defaultValues: Busine
                 "Anticipación mínima para cancelar (horas)",
                 "El cliente no podrá cancelar con su link si falta menos que esto.",
                 168,
+              )}
+            </FieldGroup>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Mensajes a clientes</CardTitle>
+            <CardDescription>
+              Aparecen en Hoy, listos para enviar desde tu WhatsApp. Los recordatorios no necesitan permiso del cliente; las
+              reseñas solo se piden a quien aceptó promociones.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <FieldGroup>
+              {([
+                ["remindDayBefore", "Recordar el día anterior", "Para las citas de mañana, reservadas antes de hoy."],
+                ["remindSameDay", "Recordar 2 horas antes", "Para las citas de las próximas 3 horas, reservadas antes de ese día."],
+              ] as const).map(([name, label, hint]) => (
+                <Field key={name} orientation="horizontal">
+                  <Controller
+                    control={form.control}
+                    name={name}
+                    render={({ field }) => <Switch id={name} checked={field.value} onCheckedChange={field.onChange} />}
+                  />
+                  <div>
+                    <FieldLabel htmlFor={name}>{label}</FieldLabel>
+                    <FieldDescription>{hint}</FieldDescription>
+                  </div>
+                </Field>
+              ))}
+              {text(
+                "reviewUrl",
+                "Link para dejar una reseña (opcional)",
+                { type: "url", inputMode: "url", autoCapitalize: "none", autoCorrect: "off", placeholder: "https://g.page/r/..." },
+                "En Google: tu Perfil de Negocio > Pedir reseñas > copiar link. Sin link no se piden reseñas.",
               )}
             </FieldGroup>
           </CardContent>

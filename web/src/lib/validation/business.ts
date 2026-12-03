@@ -31,6 +31,22 @@ const instagram = z
   .refine((value) => value === "" || /^[A-Za-z0-9._]{1,30}$/.test(value), "Usuario de Instagram no válido.")
   .transform((value) => value || null);
 
+/** Link de reseñas (Google, Instagram...): va dentro de mensajes a clientes, así que solo https. */
+const reviewUrl = z
+  .string()
+  .trim()
+  .max(500, "Máximo 500 caracteres.")
+  .refine((value) => {
+    if (!value) return true;
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" && !/\s/.test(value);
+    } catch {
+      return false;
+    }
+  }, "Pega el link completo, empezando con https://")
+  .transform((value) => value || null);
+
 export const SLOT_STEPS = [5, 10, 15, 20, 30, 60] as const;
 
 export const businessSettingsSchema = z.object({
@@ -52,6 +68,9 @@ export const businessSettingsSchema = z.object({
   minNoticeHours: z.number().int().min(0, "Mínimo 0.").max(168, "Máximo 168 horas (7 días)."),
   maxAdvanceDays: z.number().int().min(1, "Mínimo 1 día.").max(365, "Máximo 365 días."),
   cancellationNoticeHours: z.number().int().min(0, "Mínimo 0.").max(168, "Máximo 168 horas (7 días)."),
+  reviewUrl,
+  remindDayBefore: z.boolean(),
+  remindSameDay: z.boolean(),
 });
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Hora no válida.");

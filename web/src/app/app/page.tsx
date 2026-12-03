@@ -8,9 +8,12 @@ import { loadAppointments, loadPendingWebBookings } from "@/lib/agenda";
 import { dayBoundsUtc } from "@/lib/availability";
 import { getBarber, requireBarber } from "@/lib/auth/require-barber";
 import { formatCLP } from "@/lib/money";
+import { loadPendingMessages } from "@/lib/pending-messages";
+import { displayName } from "@/lib/public-booking";
 import { formatLocalDate, formatTime, utcToZonedParts } from "@/lib/time";
 
 import { AppointmentCard } from "./agenda/appointment-card";
+import { PendingMessagesSection } from "./pending-messages-section";
 
 export const metadata: Metadata = { title: "Hoy · JB Barbería" };
 
@@ -23,9 +26,10 @@ export default async function TodayPage() {
   const now = new Date();
   const today = utcToZonedParts(now, tz).date;
 
-  const [appointments, webPending, services, hours] = await Promise.all([
+  const [appointments, webPending, messages, services, hours] = await Promise.all([
     loadAppointments(supabase, dayBoundsUtc(today, tz)),
     loadPendingWebBookings(supabase, now),
+    loadPendingMessages(supabase, barber, now),
     supabase.from("services").select("id", { count: "exact", head: true }).eq("active", true),
     supabase.from("business_hours").select("id", { count: "exact", head: true }),
   ]);
@@ -108,6 +112,8 @@ export default async function TodayPage() {
           </div>
         </section>
       )}
+
+      <PendingMessagesSection messages={messages} timeZone={tz} businessName={displayName(barber)} reviewUrl={barber.review_url} />
 
       {next && (
         <section>

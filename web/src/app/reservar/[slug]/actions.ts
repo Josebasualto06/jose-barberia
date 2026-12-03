@@ -1,9 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import { type ActionResult, invalidInput, serverError } from "@/lib/action-result";
 import { freeSlotsFor } from "@/lib/agenda";
+import { notifyBarberOfBooking } from "@/lib/email";
 import { BOOKING_RATE_LIMIT, clientIp, hashIp, loadPublicBarber, verifyTurnstile } from "@/lib/public-booking";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { utcToZonedParts } from "@/lib/time";
@@ -60,5 +62,7 @@ export async function bookPublicAction(input: unknown): Promise<ActionResult> {
     return serverError("reservar", error);
   }
 
+  // Después de responder: el cliente no espera al correo, y si este falla la reserva ya quedó.
+  after(() => notifyBarberOfBooking({ barberId: barber.id, serviceId: booking.serviceId, startsAt, timeZone: barber.timezone }));
   redirect(`/cita/${token}?nueva=1`);
 }

@@ -90,6 +90,9 @@ describe("businessSettingsSchema", () => {
     minNoticeHours: 2,
     maxAdvanceDays: 30,
     cancellationNoticeHours: 2,
+    reviewUrl: "",
+    remindDayBefore: true,
+    remindSameDay: true,
   };
 
   it("normaliza WhatsApp e Instagram", () => {

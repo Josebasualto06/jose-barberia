@@ -12,7 +12,7 @@ export default async function BusinessPage() {
 
   return (
     <>
-      <PageHeader back={{ href: "/app/ajustes", label: "Ajustes" }} title="Negocio" description="Datos públicos, tu link de reservas y reglas de agenda." />
+      <PageHeader back={{ href: "/app/ajustes", label: "Ajustes" }} title="Negocio" description="Datos públicos, tu link de reservas, reglas de agenda y mensajes a clientes." />
       <BusinessForm
         siteUrl={process.env.NEXT_PUBLIC_SITE_URL ?? ""}
         defaultValues={{
@@ -27,6 +27,9 @@ export default async function BusinessPage() {
           minNoticeHours: barber.min_notice_hours,
           maxAdvanceDays: barber.max_advance_days,
           cancellationNoticeHours: barber.cancellation_notice_hours,
+          reviewUrl: barber.review_url ?? "",
+          remindDayBefore: barber.remind_day_before,
+          remindSameDay: barber.remind_same_day,
         }}
       />
     </>

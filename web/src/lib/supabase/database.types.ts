@@ -91,7 +91,10 @@ export type Database = {
           min_notice_hours: number;
           monthly_revenue_goal: number | null;
           privacy_email: string | null;
+          remind_day_before: boolean;
+          remind_same_day: boolean;
           retention_years: number;
+          review_url: string | null;
           slot_step_minutes: number;
           slug: string;
           timezone: string;
@@ -112,7 +115,10 @@ export type Database = {
           min_notice_hours?: number;
           monthly_revenue_goal?: number | null;
           privacy_email?: string | null;
+          remind_day_before?: boolean;
+          remind_same_day?: boolean;
           retention_years?: number;
+          review_url?: string | null;
           slot_step_minutes?: number;
           slug: string;
           timezone?: string;
@@ -133,7 +139,10 @@ export type Database = {
           min_notice_hours?: number;
           monthly_revenue_goal?: number | null;
           privacy_email?: string | null;
+          remind_day_before?: boolean;
+          remind_same_day?: boolean;
           retention_years?: number;
+          review_url?: string | null;
           slot_step_minutes?: number;
           slug?: string;
           timezone?: string;
@@ -579,6 +588,7 @@ export type Database = {
           error: string | null;
           id: string;
           kind: string;
+          method: string;
           provider_message_id: string | null;
           sent_at: string | null;
           status: string;
@@ -592,6 +602,7 @@ export type Database = {
           error?: string | null;
           id?: string;
           kind: string;
+          method?: string;
           provider_message_id?: string | null;
           sent_at?: string | null;
           status?: string;
@@ -605,6 +616,7 @@ export type Database = {
           error?: string | null;
           id?: string;
           kind?: string;
+          method?: string;
           provider_message_id?: string | null;
           sent_at?: string | null;
           status?: string;
