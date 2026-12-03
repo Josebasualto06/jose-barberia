@@ -8,7 +8,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Todo excepto assets estáticos e imágenes optimizadas.
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    // Todo excepto assets estáticos, imágenes optimizadas y las rutas para máquinas
+    // (cron y health no usan sesión: refrescarla sería una llamada a Auth sin sentido).
+    "/((?!_next/static|_next/image|favicon.ico|api/cron/|api/health|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

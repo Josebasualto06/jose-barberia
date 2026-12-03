@@ -733,6 +733,14 @@ export type Database = {
           last_contact: string;
         }[];
       };
+      clients_past_retention_all: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          barber_id: string;
+          client_id: string;
+        }[];
+      };
+      purge_expired_data: { Args: Record<PropertyKey, never>; Returns: Json };
       register_booking_attempt: {
         Args: {
           p_barber_id: string;

@@ -36,15 +36,35 @@ y vuelve a desplegar con cada push a `master`.
    - `SUPABASE_SERVICE_ROLE_KEY` (marcar *Sensitive*)
    - `NEXT_PUBLIC_SITE_URL` = la URL de Vercel (`https://….vercel.app`)
    - `TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY`: sin ellas, en producción la reserva online queda desactivada
+   - `CRON_SECRET` (marcar *Sensitive*): texto largo y aleatorio. Sin él, las tareas programadas no corren
+   - `RESEND_API_KEY` (*Sensitive*) y `EMAIL_FROM` (opcionales): correo de aviso de reservas nuevas
    - **No** subir `SUPABASE_DB_URL`: solo sirve para aplicar migraciones desde el PC.
 
-   Las `NEXT_PUBLIC_*` quedan fijas al compilar: si cambian, hacer *Redeploy*.
+   Las `NEXT_PUBLIC_*` quedan fijas al compilar: si cambian, hacer *Redeploy*. Si falta alguna
+   variable, el log de Vercel lo dice al arrancar (líneas `[config] Falta ...`).
 3. **Supabase → Authentication → URL Configuration:** Site URL = la URL de Vercel; en Redirect URLs
    agregar `https://<dominio>/auth/confirm` (sin borrar las de `localhost`).
 4. **Cloudflare Turnstile:** agregar el dominio de Vercel al widget.
+5. **Migraciones pendientes**, desde el PC antes del primer deploy: `npm run db:push -- --dry-run`,
+   luego `npm run db:push` y `npm run db:types` (revisar que el diff de los tipos no cambie nada inesperado).
+6. **Correo (Resend):** verificar el dominio en Resend. La misma cuenta sirve como SMTP propio de Supabase
+   (Authentication → Emails → SMTP Settings) para recuperar contraseñas.
+7. **Monitoreo:** un monitor gratuito (UptimeRobot, Better Stack) contra `https://<dominio>/api/health`
+   avisa por correo si la app o la base de datos se caen (responde 503). Los errores del servidor quedan
+   en Vercel → Logs, buscando `[error]`.
+
+### Tareas programadas (Vercel Cron, en `web/vercel.json`)
+
+| Ruta | Cuándo (UTC) | Qué hace |
+|---|---|---|
+| `/api/cron/daily` | todos los días 07:00 | Borra la huella de IP de los intentos de reserva con más de 24 h (lo que promete el aviso de privacidad) |
+| `/api/cron/retention` | día 1 de cada mes 08:00 | Anonimiza a los clientes que superan el plazo de conservación de su barbero (con fotos) |
+
+Vercel las llama con `Authorization: Bearer $CRON_SECRET`; sin ese encabezado responden 401. En el plan
+Hobby corren una vez al día como máximo y con hasta una hora de desfase, suficiente para estas dos.
 
 `web/vercel.json` deja las funciones en São Paulo (`gru1`), junto a la base de datos (el plan Hobby
-admite una sola región). Antes de atender clientes reales: Supabase Pro, Vercel Pro y SMTP propio
-(ver `CONTEXTO_IA.md`).
+admite una sola región). Antes de atender clientes reales: Supabase Pro (backups diarios, sin pausas),
+Vercel Pro (su contrato de datos solo cubre Pro) y SMTP propio (ver `CONTEXTO_IA.md`).
 
 La app Flask original se retiró; sigue disponible en el historial de git.

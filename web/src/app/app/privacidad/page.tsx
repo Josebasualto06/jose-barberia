@@ -138,8 +138,8 @@ export default async function PrivacyPage() {
             <CardTitle>Plazo de conservación</CardTitle>
             <CardDescription>
               {pastRetention.data.length === 0
-                ? `Ningún cliente lleva más de ${barber.retention_years} años sin contacto.`
-                : `${pastRetention.data.length} cliente${pastRetention.data.length === 1 ? " lleva" : "s llevan"} más de ${barber.retention_years} años sin contacto. Anonimízalos: sus citas se conservan para tus estadísticas.`}
+                ? `Ningún cliente lleva más de ${barber.retention_years} años sin contacto. Los que superen el plazo se anonimizan solos el día 1 de cada mes.`
+                : `${pastRetention.data.length} cliente${pastRetention.data.length === 1 ? " lleva" : "s llevan"} más de ${barber.retention_years} años sin contacto. Se anonimizarán solos el día 1 del próximo mes, o puedes hacerlo ahora: sus citas se conservan para tus estadísticas.`}
             </CardDescription>
           </CardHeader>
           {pastRetention.data.length > 0 && (
