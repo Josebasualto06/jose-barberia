@@ -5,6 +5,9 @@ import { defineConfig, devices } from "@playwright/test";
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 const PORT = 3123;
+// Edge del sistema; si no está instalado, E2E_CHROMIUM=<ruta a chrome.exe> usa un Chromium local.
+const CHROMIUM = process.env.E2E_CHROMIUM;
+const browser = CHROMIUM ? { launchOptions: { executablePath: CHROMIUM } } : { channel: "msedge" };
 
 /**
  * Pruebas end-to-end en un navegador real (Edge del sistema, sin descargas)
@@ -22,14 +25,14 @@ export default defineConfig({
   globalTeardown: "./e2e/global-teardown.ts",
   use: {
     baseURL: `http://localhost:${PORT}`,
-    channel: "msedge",
+    ...browser,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
   projects: [
     {
       name: "celular",
-      use: { ...devices["iPhone 13"], defaultBrowserType: "chromium", channel: "msedge" },
+      use: { ...devices["iPhone 13"], defaultBrowserType: "chromium", ...browser },
     },
   ],
   webServer: {
