@@ -17,7 +17,7 @@ export const DAYS_PER_PAGE = 21;
 
 // Lo público del barbero: nada de metas, notas ni datos internos.
 const PUBLIC_BARBER_COLUMNS =
-  "id, slug, full_name, business_name, city, instagram, whatsapp_phone, timezone, buffer_minutes, slot_step_minutes, min_notice_hours, max_advance_days, cancellation_notice_hours, privacy_email, retention_years";
+  "id, slug, full_name, business_name, city, instagram, whatsapp_phone, timezone, buffer_minutes, slot_step_minutes, min_notice_hours, max_advance_days, cancellation_notice_hours, privacy_email, retention_years, ml_enabled";
 
 export const loadPublicBarber = cache(async (slug: string) => {
   if (!isValidSlug(slug)) return null;

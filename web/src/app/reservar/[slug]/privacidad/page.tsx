@@ -64,6 +64,14 @@ export default async function PrivacyPage({ params }: PageProps<"/reservar/[slug
             <strong>Llevar el historial de atención y estadísticas internas del negocio</strong> (por ejemplo, qué días hay más
             demanda), como parte de la gestión del servicio.
           </li>
+          {barber.ml_enabled && (
+            <li>
+              <strong>Estimar la demanda de horas y la probabilidad de que una hora no se use</strong>, con el historial de horas
+              (fechas, servicios y asistencia; sin tu nombre ni tu teléfono). Es solo una referencia interna para organizar la
+              agenda: no se toman decisiones automáticas sobre ti ni se te niega una hora por esto. Puedes oponerte escribiendo al
+              negocio.
+            </li>
+          )}
           <li>
             <strong>Enviarte promociones por WhatsApp, solo si lo aceptaste aparte.</strong> Puedes retirar ese permiso cuando
             quieras, gratis: con el botón “No quiero recibir promociones” del link de tu hora, o escribiendo al negocio.

@@ -2,7 +2,8 @@
  * Crea (o recrea) la cuenta DEMO con datos ficticios realistas, separada de la
  * cuenta real del barbero. Solo toca el usuario demo@jb-barberia.example.
  *
- *   npm run seed-demo -- --yes
+ *   npm run seed-demo -- --yes             recrea el usuario (contraseña nueva)
+ *   npm run seed-demo -- --yes --refresh   datos al día de hoy, misma contraseña
  */
 import { createClient } from "@supabase/supabase-js";
 
@@ -34,32 +35,72 @@ function check<T>(result: { data: T | null; error: { message: string } | null },
   return result.data;
 }
 
+/** Borra los datos del barbero demo (nunca de otro: todo filtra su barber_id), en orden de FKs. */
+async function wipeDemoData(barberId: string) {
+  // Fotos: Storage no tiene FK, se borran por carpeta (barbero/cliente/archivo).
+  const photos = admin.storage.from("client-photos");
+  const folders = await photos.list(barberId, { limit: 1000 });
+  for (const folder of folders.data ?? []) {
+    const files = await photos.list(`${barberId}/${folder.name}`, { limit: 1000 });
+    const paths = (files.data ?? []).map((file) => `${barberId}/${folder.name}/${file.name}`);
+    if (paths.length > 0) await photos.remove(paths);
+  }
+  // ml_runs y appointments arrastran en cascada predicciones y reminder_log.
+  const tables = [
+    "ml_insights",
+    "ml_runs",
+    "appointments",
+    "waitlist_entries",
+    "privacy_requests",
+    "booking_attempts",
+    "clients",
+    "services",
+    "business_hours",
+    "time_blocks",
+  ] as const;
+  for (const table of tables) {
+    const { error } = await admin.from(table).delete().eq("barber_id", barberId);
+    if (error) throw new Error(`borrar ${table}: ${error.message}`);
+  }
+}
+
 async function main() {
-  // 1. Borrar la demo anterior (cascada a todos sus datos). Nunca otro usuario.
   const users = await admin.auth.admin.listUsers({ perPage: 1000 });
   if (users.error) throw new Error(`listar usuarios: ${users.error.message}`);
   const previous = users.data.users.find((user) => user.email === DEMO_EMAIL);
-  if (previous) {
-    const removed = await admin.auth.admin.deleteUser(previous.id);
-    if (removed.error) throw new Error(`borrar demo anterior: ${removed.error.message}`);
-    console.log("Demo anterior eliminada.");
-  }
 
-  // 2. Crear el usuario demo (el trigger crea su fila de barbero).
-  const password = `Demo-${crypto.randomUUID().slice(0, 8)}-1`;
-  const created = await admin.auth.admin.createUser({
-    email: DEMO_EMAIL,
-    password,
-    email_confirm: true,
-    user_metadata: { full_name: "Barbero Demo", business_name: "Barbería Demo" },
-  });
-  if (created.error || !created.data.user) throw new Error(`crear usuario demo: ${created.error?.message}`);
-  const barberId = created.data.user.id;
+  let barberId: string;
+  let password: string | null = null;
+  if (previous && process.argv.includes("--refresh")) {
+    // 1-2. Misma cuenta y contraseña: solo se reemplazan los datos.
+    barberId = previous.id;
+    await wipeDemoData(barberId);
+    console.log("Datos anteriores de la demo eliminados (se mantiene la cuenta).");
+  } else {
+    // 1. Borrar la demo anterior (cascada a todos sus datos). Nunca otro usuario.
+    if (previous) {
+      const removed = await admin.auth.admin.deleteUser(previous.id);
+      if (removed.error) throw new Error(`borrar demo anterior: ${removed.error.message}`);
+      console.log("Demo anterior eliminada.");
+    }
+
+    // 2. Crear el usuario demo (el trigger crea su fila de barbero).
+    password = `Demo-${crypto.randomUUID().slice(0, 8)}-1`;
+    const created = await admin.auth.admin.createUser({
+      email: DEMO_EMAIL,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: "Barbero Demo", business_name: "Barbería Demo" },
+    });
+    if (created.error || !created.data.user) throw new Error(`crear usuario demo: ${created.error?.message}`);
+    barberId = created.data.user.id;
+  }
 
   check(
     await admin
       .from("barbers")
-      .update({ slug: "demo-barberia", city: "Santiago", whatsapp_phone: "+56900000000", buffer_minutes: 0, slot_step_minutes: 15 })
+      // ml_enabled: la demo sirve para probar el pipeline de data-science/ (datos ficticios).
+      .update({ slug: "demo-barberia", city: "Santiago", whatsapp_phone: "+56900000000", buffer_minutes: 0, slot_step_minutes: 15, ml_enabled: true })
       .eq("id", barberId)
       .select("id"),
     "configurar negocio demo",
@@ -136,7 +177,7 @@ async function main() {
   }
 
   console.log(`Demo lista: ${data.clients.length} clientes, ${rows.length} citas, ${data.services.length} servicios.`);
-  console.log(`\n  Correo:     ${DEMO_EMAIL}\n  Contraseña: ${password}\n`);
+  console.log(`\n  Correo:     ${DEMO_EMAIL}\n  Contraseña: ${password ?? "la misma de antes"}\n`);
   console.log("Es una cuenta de demostración con datos ficticios, separada de tu cuenta real.");
 }
 

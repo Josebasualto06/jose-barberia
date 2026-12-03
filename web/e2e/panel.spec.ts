@@ -37,6 +37,38 @@ async function takeSlotAsSomeoneElse(barberId: string, date: string, time: strin
   if (error) throw new Error(`No se pudo insertar la cita rival: ${error.message}`);
 }
 
+/** Simula corridas promovidas de data-science/ (lo que escribe store.py con service_role). Devuelve la cita puntuada. */
+async function fakePromotedModels(barberId: string): Promise<string> {
+  const admin = adminClient();
+  const appointment = await admin
+    .from("appointments")
+    .select("id, clients!inner(full_name)")
+    .eq("barber_id", barberId)
+    .eq("clients.full_name", "Cliente rival")
+    .single();
+  const runs = await admin
+    .from("ml_runs")
+    .insert([
+      { barber_id: barberId, model_name: "noshow", version: "e2e", n_samples: 500, promoted: true, metrics: { base_rate: 0.07, skill: 0.05, reasons: [] } },
+      { barber_id: barberId, model_name: "demand", version: "e2e", n_samples: 900, promoted: true, metrics: { improvement: 0.2, reasons: [] } },
+    ])
+    .select("id, model_name");
+  if (appointment.error || runs.error) throw new Error("No se pudieron preparar las corridas ML");
+  const runId = (model: string) => runs.data.find((run) => run.model_name === model)!.id;
+  const tomorrow = addDaysToDate(utcToZonedParts(new Date(), TZ).date, 1);
+  const scores = await admin
+    .from("ml_noshow_scores")
+    .insert({ run_id: runId("noshow"), barber_id: barberId, appointment_id: appointment.data.id, probability: 0.3 });
+  const forecast = await admin.from("ml_demand_forecast").insert(
+    [
+      { hour: 17, predicted_bookings: 1.5 },
+      { hour: 18, predicted_bookings: 3.5 },
+    ].map((row) => ({ run_id: runId("demand"), barber_id: barberId, date: tomorrow, lower: 0, upper: 6, ...row })),
+  );
+  if (scores.error || forecast.error) throw new Error("No se pudieron guardar las predicciones de prueba");
+  return appointment.data.id;
+}
+
 // PNG real de 1x1: el navegador lo comprime a WEBP y el servidor valida los bytes.
 const PNG_1X1 = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
@@ -358,6 +390,37 @@ test("recorrido completo del panel en el celular", async ({ page, browser }, tes
     await expectToast(page, "Meta guardada.");
     await expect(page.getByText("Meta del mes: $1.500.000")).toBeVisible();
     await expect(page.getByRole("progressbar", { name: "Avance de la meta" })).toBeVisible();
+  });
+
+  await test.step("estadísticas: encender predicciones sin modelo entrenado no muestra nada, y el aviso público lo menciona", async () => {
+    const privacyUrl = `/reservar/e2e-${unique}/privacidad`;
+    const mlLine = page.getByText(/Estimar la demanda de horas/);
+    await page.getByRole("switch", { name: "Activar predicciones" }).click();
+    await expectToast(page, "Predicciones activadas.");
+    await expect(page.getByText(/Aún no se ha entrenado/).first()).toBeVisible();
+    await expect(page.getByRole("table", { name: /Citas esperadas/ })).toHaveCount(0);
+    await page.goto(privacyUrl);
+    await expect(mlLine).toBeVisible();
+
+    // Con modelos promovidos: pronóstico en Estadísticas y riesgo en la cita.
+    const scoredAppointment = await fakePromotedModels(user.id);
+    await page.goto("/app/estadisticas");
+    await expect(page.getByText(/^Activo \(entrenado el/)).toHaveCount(2);
+    const forecast = page.getByRole("table", { name: /Citas esperadas/ });
+    await expect(forecast.getByRole("row")).toHaveCount(2); // encabezado + mañana
+    await expect(forecast.getByRole("row").nth(1)).toContainText(/≈ 5 \(\d+–\d+\).*18:00/);
+    await page.goto(`/app/agenda/${scoredAppointment}`);
+    await expect(page.getByText(/Riesgo de que no llegue: 30% \(tus citas: 7%\)\. Más alto que lo normal/)).toBeVisible();
+
+    await page.goto("/app/estadisticas");
+    await expect(page.getByRole("switch", { name: "Activar predicciones" })).toBeChecked();
+    await page.getByRole("switch", { name: "Activar predicciones" }).click();
+    await expectToast(page, "Predicciones desactivadas.");
+    await expect(forecast).toHaveCount(0);
+    await page.goto(`/app/agenda/${scoredAppointment}`);
+    await expect(page.getByText(/Riesgo de que no llegue/)).toHaveCount(0);
+    await page.goto(privacyUrl);
+    await expect(mlLine).toHaveCount(0);
   });
 
   await test.step("privacidad: el correo y el plazo aparecen en el aviso público", async () => {

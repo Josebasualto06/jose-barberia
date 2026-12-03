@@ -27,3 +27,20 @@ export async function setMonthlyGoalAction(input: unknown): Promise<ActionResult
   revalidatePath("/app", "layout");
   return { ok: true, message: goal ? "Meta guardada." : "Meta eliminada." };
 }
+
+const mlSchema = z.object({ enabled: z.boolean() });
+
+/** Interruptor de predicciones: el job de data-science/ solo entrena a quien lo tiene encendido. */
+export async function setMlEnabledAction(input: unknown): Promise<ActionResult> {
+  const { supabase, barberId } = await requireBarber();
+  const parsed = mlSchema.safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error);
+
+  const { error } = await supabase.from("barbers").update({ ml_enabled: parsed.data.enabled }).eq("id", barberId);
+  if (error) return serverError("estadisticas:ml", error);
+
+  revalidatePath("/app", "layout");
+  // El aviso público de privacidad menciona las predicciones solo si están encendidas.
+  revalidatePath("/reservar/[slug]/privacidad", "page");
+  return { ok: true, message: parsed.data.enabled ? "Predicciones activadas." : "Predicciones desactivadas." };
+}

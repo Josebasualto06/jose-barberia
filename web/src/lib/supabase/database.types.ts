@@ -89,6 +89,7 @@ export type Database = {
           instagram: string | null;
           max_advance_days: number;
           min_notice_hours: number;
+          ml_enabled: boolean;
           monthly_revenue_goal: number | null;
           privacy_email: string | null;
           remind_day_before: boolean;
@@ -113,6 +114,7 @@ export type Database = {
           instagram?: string | null;
           max_advance_days?: number;
           min_notice_hours?: number;
+          ml_enabled?: boolean;
           monthly_revenue_goal?: number | null;
           privacy_email?: string | null;
           remind_day_before?: boolean;
@@ -137,6 +139,7 @@ export type Database = {
           instagram?: string | null;
           max_advance_days?: number;
           min_notice_hours?: number;
+          ml_enabled?: boolean;
           monthly_revenue_goal?: number | null;
           privacy_email?: string | null;
           remind_day_before?: boolean;
