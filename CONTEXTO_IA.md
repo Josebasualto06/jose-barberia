@@ -1,6 +1,6 @@
 # Contexto para IA — JB Barbería
 
-> Lee esto antes de tocar código. Estado al 2026-12-03. Si algo aquí contradice
+> Lee esto antes de tocar código. Estado al 2026-12-05. Si algo aquí contradice
 > al código o a `git log`, manda el código; actualiza este archivo.
 
 ## Qué es
@@ -31,6 +31,8 @@ Orden acordado con José (2026-11-26):
 
 La Fase 5b (privacidad) quedó **aprobada** el 2026-11-26. Las fases 8, 10 (código), 5c, 9 y 7b se
 implementaron el 2026-12-03 en ese orden (un commit por fase, sin push) y esperan la revisión de José.
+El 2026-12-05 se aplicó la identidad visual negro/dorado de JB.Barber (solo diseño; sin elegir barbero,
+cuentas de cliente, categorías de servicios ni dirección, que no existen en la app): espera revisión de José.
 
 ## Estructura del repo
 
@@ -197,7 +199,7 @@ Desde `data-science/` (ver su README): `.venv/Scripts/python -m pytest` (25 test
   (`src/lib/periods.ts`); la barra en curso se marca. Nada de precisión falsa (proyecciones redondeadas).
   Cada idea declara `sampleUnit` (se muestra con `sampleLabel()`). Meta mensual en `barbers.monthly_revenue_goal`
   (null = sin meta); cálculos puros en `src/lib/business-metrics.ts` (`goalProgress`, `pareto` con mínimo
-  10 clientes, `openDaysBetween`). Serie 2 de los gráficos = naranja validado `#eb6834`.
+  10 clientes, `openDaysBetween`). Serie 2 de los gráficos = azul validado `#338ced`.
 - **Privacidad (Ley 21.719)**: supresión = `anonymize_client()` + borrar la carpeta del cliente en Storage
   (`src/lib/anonymize.ts`); los anonimizados no aparecen en listas, búsquedas ni "mejores clientes", pero sus
   citas cuentan en las estadísticas. Bloqueados (`blocked_at`) fuera de toda lista para contactar. Conservación
@@ -206,8 +208,23 @@ Desde `data-science/` (ver su README): `.venv/Scripts/python -m pytest` (25 test
   `revoke_marketing_by_token` (service_role). Plazo de respuesta de referencia: 30 días corridos
   (`RESPONSE_DAYS`, de guías secundarias: confirmar en el texto oficial). Si cambia el aviso de privacidad,
   actualizar `PRIVACY_NOTICE_UPDATED`. Toda pantalla pública usa `PublicShell privacyHref`.
-- Gráficos: seguir la skill `dataviz` (una serie = un azul validado `#2a78d6`, barras ≤24px, tabla "Ver datos",
-  validar colores con su script). Mapa de ocupación = 5 tramos ordinales validados + gris para cerrado.
+- Gráficos: seguir la skill `dataviz` (una serie = un dorado validado `#b98f35` sobre la tarjeta `#161616`,
+  barras ≤24px, tabla "Ver datos", validar colores con su script y `--mode dark --surface "#161616"`). El dorado
+  de la marca `#c9a96a` **no** pasa como serie (muy claro y grisáceo). Mapa de ocupación = 5 tramos ordinales
+  dorados validados (más lleno = más claro) + gris para cerrado.
+- **Identidad visual JB.Barber (2026-12-05)**: app **solo oscura** (`<html class="dark">`, `color-scheme: dark`).
+  Paleta de marca como variables en `globals.css` (`--negro` fondo, `--carbon` tarjetas/inputs, `--barra`,
+  `--linea`, `--dorado` principal, `--dorado-claro` hover, `--dorado-oscuro` seleccionado, `--marfil` texto,
+  `--arena` secundario, `--apagado`, `--inactivo`) con utilidades Tailwind (`bg-carbon`, `text-arena`, …) y los
+  tokens de shadcn apuntando a ellas. Utilidades `title-display` (Big Shoulders 800 mayúsculas) y `eyebrow`
+  (etiqueta dorada espaciada). Fuentes con `next/font` (sin pedir nada a Google desde el navegador):
+  Montserrat (texto), **Big Shoulders con `opsz` 72** (Google renombró "Big Shoulders Display"), Bodoni Moda
+  solo monograma y portada. Logos en `src/components/brand.tsx` (`Wordmark`, `Seal`); en SVG la fuente va por
+  clase, nunca por nombre (next/font la publica con hash). Botón de marca: `size="cta"` (54 px);
+  secundario dorado en pantallas públicas: `PUBLIC_OUTLINE`. Encabezados públicos: `PublicTitle`.
+  `favicon.ico`, `icon.png` y `apple-icon.png` (en `src/app/`) se generaron renderizando Bodoni Moda con Chromium.
+  Reservas web quedan **pendientes**: la pantalla tras reservar dice "¡Hora reservada!", y "¡Reserva
+  confirmada!" solo cuando el barbero la confirma.
 - **Mensajes a clientes (Fase 8)**: por WhatsApp manual (`wa.me` con el texto listo); "Mensajes por
   enviar" en Hoy (`src/lib/pending-messages.ts`, reglas puras en `src/lib/reminders.ts`): recordatorio
   del día anterior y de las próximas 3 h (si se reservó antes de ese día), lista de espera con horas

@@ -8,7 +8,7 @@ import { formatCLP, formatThousands } from "@/lib/money";
 import { PageHeader } from "../page-header";
 import { ServiceForm } from "./service-form";
 
-export const metadata: Metadata = { title: "Servicios · JB Barbería" };
+export const metadata: Metadata = { title: "Servicios · JB.Barber" };
 
 export default async function ServicesPage() {
   const { supabase } = await requireBarber();

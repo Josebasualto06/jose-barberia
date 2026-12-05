@@ -22,8 +22,8 @@ export function ConfirmReschedule({ token, startsAt }: { token: string; startsAt
       )}
       <Button
         type="button"
-        size="lg"
-        className="h-11 w-full"
+        size="cta"
+        className="w-full"
         disabled={isPending}
         onClick={() =>
           startTransition(async () => {

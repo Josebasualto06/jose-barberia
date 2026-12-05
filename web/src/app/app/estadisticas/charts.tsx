@@ -4,19 +4,20 @@ import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Too
 
 import { formatCLP } from "@/lib/money";
 
-// Tokens validados con el script de la guía de visualización (fondo blanco de las tarjetas).
+// Tokens validados con el script de la guía de visualización sobre la tarjeta oscura (#161616).
+// El dorado de la marca (#c9a96a) es muy claro y grisáceo para barras: la serie usa un dorado más saturado.
 const TOKENS = {
-  series: "#2a78d6",
-  /** Tono claro del mismo azul (validado): barra en curso, no comparable aún. */
-  seriesPartial: "#86b6ef",
-  grid: "#e1e0d9",
-  axis: "#c3c2b7",
-  muted: "#898781",
-  ink: "#0b0b0b",
-  cursor: "rgba(11, 11, 11, 0.04)",
-  /** Segunda serie categórica (validada junto al azul: ΔE daltonismo 24,7). */
-  series2: "#eb6834",
-  surface: "#ffffff",
+  series: "#b98f35",
+  /** Tono apagado del mismo dorado (validado, 2,1:1 sobre la tarjeta): barra en curso, no comparable aún. */
+  seriesPartial: "#5e4a22",
+  grid: "#2a2620",
+  axis: "#4a4438",
+  muted: "#b5a688",
+  ink: "#ede6d8",
+  cursor: "rgba(237, 230, 216, 0.06)",
+  /** Segunda serie categórica (validada junto al dorado: ΔE daltonismo 26,8). */
+  series2: "#338ced",
+  surface: "#161616",
 };
 
 export type ValueFormat = "clp" | "count";

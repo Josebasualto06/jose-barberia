@@ -14,14 +14,14 @@ export function CancelButton({ token }: { token: string }) {
 
   if (!confirming) {
     return (
-      <Button type="button" variant="ghost" className="h-11 text-destructive" onClick={() => setConfirming(true)}>
+      <Button type="button" variant="ghost" size="cta" className="text-destructive hover:text-destructive" onClick={() => setConfirming(true)}>
         Cancelar mi hora
       </Button>
     );
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+    <div className="flex flex-col gap-3 rounded-xl border border-linea bg-carbon p-4">
       {error && (
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>
@@ -29,13 +29,13 @@ export function CancelButton({ token }: { token: string }) {
       )}
       <p className="text-sm">¿Seguro que quieres cancelar? La hora quedará libre para otra persona.</p>
       <div className="grid grid-cols-2 gap-2">
-        <Button type="button" variant="outline" className="h-10" disabled={isPending} onClick={() => setConfirming(false)}>
+        <Button type="button" variant="outline" className="h-11" disabled={isPending} onClick={() => setConfirming(false)}>
           No, mantener
         </Button>
         <Button
           type="button"
           variant="destructive"
-          className="h-10"
+          className="h-11"
           disabled={isPending}
           onClick={() =>
             startTransition(async () => {

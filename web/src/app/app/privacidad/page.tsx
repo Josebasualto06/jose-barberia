@@ -12,7 +12,7 @@ import { AnonymizeInactiveButton, ResolveRequest, SignOutEverywhereButton } from
 import { PrivacySettingsForm } from "./privacy-settings-form";
 import { RequestForm } from "./request-form";
 
-export const metadata: Metadata = { title: "Privacidad · JB Barbería" };
+export const metadata: Metadata = { title: "Privacidad · JB.Barber" };
 
 const shortDate = (date: string) => formatLocalDate(date, { day: "numeric", month: "short", year: "numeric" });
 

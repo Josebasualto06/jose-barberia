@@ -5,7 +5,7 @@ import { requireBarber } from "@/lib/auth/require-barber";
 import { PageHeader } from "../page-header";
 import { HoursEditor } from "./hours-editor";
 
-export const metadata: Metadata = { title: "Horarios · JB Barbería" };
+export const metadata: Metadata = { title: "Horarios · JB.Barber" };
 
 export default async function HoursPage() {
   const { supabase } = await requireBarber();

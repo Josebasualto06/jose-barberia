@@ -16,7 +16,7 @@ import { formatLocalDate, formatTime, utcToZonedParts } from "@/lib/time";
 import { AppointmentCard } from "./agenda/appointment-card";
 import { PendingMessagesSection } from "./pending-messages-section";
 
-export const metadata: Metadata = { title: "Hoy · JB Barbería" };
+export const metadata: Metadata = { title: "Hoy · JB.Barber" };
 
 const PROVISIONAL_SLUG = /^barberia-[0-9a-f]{12}$/;
 
@@ -54,10 +54,10 @@ export default async function TodayPage() {
     <div className="flex flex-col gap-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm text-muted-foreground capitalize">{formatLocalDate(today)}</p>
-          <h1 className="text-2xl font-semibold tracking-tight">Hola, {barber.full_name.split(" ")[0] || "barbero"}</h1>
+          <p className="text-[15px] text-arena first-letter:uppercase">{formatLocalDate(today)}</p>
+          <h1 className="text-[34px] leading-tight font-semibold text-marfil">Hola, {barber.full_name.split(" ")[0] || "barbero"}</h1>
         </div>
-        <Link href={`/app/agenda/nueva?fecha=${today}`} className={buttonVariants({ className: "h-10" })}>
+        <Link href={`/app/agenda/nueva?fecha=${today}`} className={buttonVariants({ className: "h-11 px-4 font-semibold" })}>
           <PlusIcon /> Cita
         </Link>
       </div>
@@ -74,7 +74,7 @@ export default async function TodayPage() {
                 <li key={step.label}>
                   <Link href={step.href} className="flex items-center gap-3 py-3 text-sm hover:underline">
                     {step.done ? (
-                      <CheckCircle2Icon className="size-5 shrink-0 text-emerald-600" aria-label="Listo" />
+                      <CheckCircle2Icon className="size-5 shrink-0 text-primary" aria-label="Listo" />
                     ) : (
                       <CircleIcon className="size-5 shrink-0 text-muted-foreground" aria-label="Pendiente" />
                     )}
@@ -105,7 +105,7 @@ export default async function TodayPage() {
 
       {webPending.length > 0 && (
         <section>
-          <h2 className="mb-1 font-semibold">Por confirmar ({webPending.length})</h2>
+          <h2 className="eyebrow mb-2">Por confirmar ({webPending.length})</h2>
           <p className="mb-2 text-sm text-muted-foreground">
             Reservas y cambios de hora que tus clientes hicieron desde su link. Ábrelas para confirmarlas o escribirles.
           </p>
@@ -128,20 +128,20 @@ export default async function TodayPage() {
 
       {next && (
         <section>
-          <h2 className="mb-2 text-sm font-medium text-muted-foreground">Próxima · {formatTime(next.starts_at, tz)}</h2>
+          <h2 className="eyebrow mb-3">Próxima cita · {formatTime(next.starts_at, tz)}</h2>
           <AppointmentCard appointment={next} timeZone={tz} />
         </section>
       )}
 
       <section>
-        <div className="mb-2 flex items-baseline justify-between">
-          <h2 className="font-semibold">Citas de hoy</h2>
-          <Link href="/app/agenda?vista=semana" className="text-sm text-muted-foreground hover:underline">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="eyebrow">Citas de hoy</h2>
+          <Link href="/app/agenda?vista=semana" className="inline-flex min-h-11 items-center text-sm text-arena hover:text-dorado">
             Ver semana
           </Link>
         </div>
         {appointments.length === 0 ? (
-          <p className="rounded-xl border border-dashed py-8 text-center text-sm text-muted-foreground">Sin citas para hoy.</p>
+          <p className="rounded-xl border border-dashed border-linea py-8 text-center text-sm text-arena">Sin citas para hoy.</p>
         ) : (
           <div className="flex flex-col gap-2">
             {appointments.map((appointment) => (

@@ -86,14 +86,14 @@ export function GoalCard({ goal, monthRevenue }: { goal: GoalProgress | null; mo
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div
-          className="h-3 w-full overflow-hidden rounded-full bg-[#cde2fb]"
+          className="h-3 w-full overflow-hidden rounded-full bg-linea"
           role="progressbar"
           aria-valuenow={Math.round(goal.progress * 100)}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-label="Avance de la meta"
         >
-          <div className="h-full rounded-full bg-[#2a78d6]" style={{ width: `${percent * 100}%` }} />
+          <div className="h-full rounded-full bg-primary" style={{ width: `${percent * 100}%` }} />
         </div>
         <p className="text-sm text-muted-foreground">{STATUS_TEXT[goal.status](goal)}</p>
         {editing && <GoalForm initial={goal.goal} onDone={() => setEditing(false)} />}

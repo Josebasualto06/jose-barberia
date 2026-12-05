@@ -10,7 +10,7 @@ import { utcToZonedParts } from "@/lib/time";
 import { PageHeader } from "../../page-header";
 import { AppointmentForm } from "./appointment-form";
 
-export const metadata: Metadata = { title: "Nueva cita · JB Barbería" };
+export const metadata: Metadata = { title: "Nueva cita · JB.Barber" };
 
 export default async function NewAppointmentPage(props: PageProps<"/app/agenda/nueva">) {
   const { fecha, cliente } = await props.searchParams;

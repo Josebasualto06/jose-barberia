@@ -16,9 +16,17 @@ import { type PublicBookingInput, type PublicBookingOutput, publicBookingSchema 
 import { bookPublicAction } from "./actions";
 import { Turnstile } from "./turnstile";
 
-type Props = { slug: string; serviceId: string; startsAt: string; siteKey: string; businessName: string };
+type Props = {
+  slug: string;
+  serviceId: string;
+  startsAt: string;
+  siteKey: string;
+  businessName: string;
+  /** "Vie 11 dic, 16:30": va en el botón fijo de abajo. */
+  summary: string;
+};
 
-export function BookingForm({ slug, serviceId, startsAt, siteKey, businessName }: Props) {
+export function BookingForm({ slug, serviceId, startsAt, siteKey, businessName, summary }: Props) {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const [widgetKey, setWidgetKey] = useState(0);
@@ -62,7 +70,7 @@ export function BookingForm({ slug, serviceId, startsAt, siteKey, businessName }
           )}
           <Field data-invalid={Boolean(errors.fullName)}>
             <FieldLabel htmlFor="fullName">Nombre y apellido</FieldLabel>
-            <Input id="fullName" autoComplete="name" className="h-10" aria-invalid={Boolean(errors.fullName)} {...form.register("fullName")} />
+            <Input id="fullName" autoComplete="name" className="h-12" aria-invalid={Boolean(errors.fullName)} {...form.register("fullName")} />
             <FieldError errors={[errors.fullName]} />
           </Field>
           <Field data-invalid={Boolean(errors.phone)}>
@@ -73,7 +81,7 @@ export function BookingForm({ slug, serviceId, startsAt, siteKey, businessName }
               inputMode="tel"
               autoComplete="tel"
               placeholder="9 1234 5678"
-              className="h-10"
+              className="h-12"
               aria-invalid={Boolean(errors.phone)}
               {...form.register("phone")}
             />
@@ -85,7 +93,7 @@ export function BookingForm({ slug, serviceId, startsAt, siteKey, businessName }
               <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-primary" {...form.register("privacy")} />
               <span>
                 Acepto el{" "}
-                <Link href={`/reservar/${slug}/privacidad`} target="_blank" className="underline underline-offset-2">
+                <Link href={`/reservar/${slug}/privacidad`} target="_blank" className="text-dorado underline underline-offset-4">
                   aviso de privacidad
                 </Link>
                 : {businessName} usará mi nombre y celular para gestionar mis horas.
@@ -93,7 +101,7 @@ export function BookingForm({ slug, serviceId, startsAt, siteKey, businessName }
             </label>
             <FieldError errors={[errors.privacy]} />
           </Field>
-          <label className="flex items-start gap-3 text-sm text-muted-foreground">
+          <label className="flex items-start gap-3 text-sm text-arena">
             <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-primary" {...form.register("marketing")} />
             <span>Quiero recibir promociones por WhatsApp (opcional, puedo pedir que paren cuando quiera).</span>
           </label>
@@ -103,9 +111,12 @@ export function BookingForm({ slug, serviceId, startsAt, siteKey, businessName }
             <FieldError errors={[errors.turnstileToken]} />
           </Field>
 
-          <Button type="submit" size="lg" className="h-11 w-full" disabled={isPending}>
-            {isPending ? "Reservando..." : "Reservar hora"}
-          </Button>
+          {/* Barra fija como en la app: el resumen de la hora elegida siempre a mano. */}
+          <div className="fixed inset-x-0 bottom-0 z-40 border-t border-linea bg-barra px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            <Button type="submit" size="cta" className="mx-auto flex w-full max-w-md" disabled={isPending}>
+              {isPending ? "Reservando..." : `Confirmar · ${summary}`}
+            </Button>
+          </div>
         </FieldGroup>
       </FormFieldset>
     </form>

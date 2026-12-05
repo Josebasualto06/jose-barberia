@@ -88,7 +88,7 @@ export function WaitlistForm({ slug, siteKey, businessName, services, defaultSer
           )}
           <Field data-invalid={Boolean(errors.serviceId)}>
             <FieldLabel htmlFor="serviceId">Servicio</FieldLabel>
-            <NativeSelect id="serviceId" {...form.register("serviceId")}>
+            <NativeSelect id="serviceId" className="h-12" {...form.register("serviceId")}>
               {services.map((service) => (
                 <option key={service.id} value={service.id}>
                   {service.name}
@@ -99,17 +99,17 @@ export function WaitlistForm({ slug, siteKey, businessName, services, defaultSer
           </Field>
           <Field data-invalid={Boolean(errors.desiredDate)}>
             <FieldLabel htmlFor="desiredDate">Día que quieres</FieldLabel>
-            <Input id="desiredDate" type="date" min={minDate} max={maxDate} className="h-10" {...form.register("desiredDate")} />
+            <Input id="desiredDate" type="date" min={minDate} max={maxDate} className="h-12" {...form.register("desiredDate")} />
             <FieldError errors={[errors.desiredDate]} />
           </Field>
           <Field data-invalid={Boolean(errors.note)}>
             <FieldLabel htmlFor="note">Preferencia (opcional)</FieldLabel>
-            <Input id="note" placeholder="Ej: después de las 17:00" className="h-10" maxLength={150} {...form.register("note")} />
+            <Input id="note" placeholder="Ej: después de las 17:00" className="h-12" maxLength={150} {...form.register("note")} />
             <FieldError errors={[errors.note]} />
           </Field>
           <Field data-invalid={Boolean(errors.fullName)}>
             <FieldLabel htmlFor="fullName">Nombre y apellido</FieldLabel>
-            <Input id="fullName" autoComplete="name" className="h-10" aria-invalid={Boolean(errors.fullName)} {...form.register("fullName")} />
+            <Input id="fullName" autoComplete="name" className="h-12" aria-invalid={Boolean(errors.fullName)} {...form.register("fullName")} />
             <FieldError errors={[errors.fullName]} />
           </Field>
           <Field data-invalid={Boolean(errors.phone)}>
@@ -120,7 +120,7 @@ export function WaitlistForm({ slug, siteKey, businessName, services, defaultSer
               inputMode="tel"
               autoComplete="tel"
               placeholder="9 1234 5678"
-              className="h-10"
+              className="h-12"
               aria-invalid={Boolean(errors.phone)}
               {...form.register("phone")}
             />
@@ -131,7 +131,7 @@ export function WaitlistForm({ slug, siteKey, businessName, services, defaultSer
               <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-primary" {...form.register("privacy")} />
               <span>
                 Acepto el{" "}
-                <Link href={`/reservar/${slug}/privacidad`} target="_blank" className="underline underline-offset-2">
+                <Link href={`/reservar/${slug}/privacidad`} target="_blank" className="text-dorado underline underline-offset-4">
                   aviso de privacidad
                 </Link>
                 : {businessName} usará mi nombre y celular para avisarme si se libera una hora.
@@ -143,7 +143,7 @@ export function WaitlistForm({ slug, siteKey, businessName, services, defaultSer
             <Turnstile key={widgetKey} siteKey={siteKey} onToken={onToken} />
             <FieldError errors={[errors.turnstileToken]} />
           </Field>
-          <Button type="submit" size="lg" className="h-11 w-full" disabled={isPending}>
+          <Button type="submit" size="cta" className="w-full" disabled={isPending}>
             {isPending ? "Anotando..." : "Anotarme en la lista de espera"}
           </Button>
         </FieldGroup>

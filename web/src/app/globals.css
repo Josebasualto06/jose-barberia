@@ -7,9 +7,21 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-big-shoulders), "Arial Narrow", sans-serif;
+  --font-monogram: var(--font-bodoni-moda), Georgia, serif;
+  --color-negro: var(--negro);
+  --color-carbon: var(--carbon);
+  --color-barra: var(--barra);
+  --color-linea: var(--linea);
+  --color-dorado: var(--dorado);
+  --color-dorado-claro: var(--dorado-claro);
+  --color-dorado-oscuro: var(--dorado-oscuro);
+  --color-marfil: var(--marfil);
+  --color-arena: var(--arena);
+  --color-apagado: var(--apagado);
+  --color-inactivo: var(--inactivo);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -39,82 +51,87 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  /* Marca: botones e inputs a 4px, tarjetas a 8px. */
+  --radius-sm: 2px;
+  --radius-md: 3px;
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 12px;
+  --radius-4xl: 16px;
 }
 
+/*
+ * Identidad JB.Barber: fondo negro plano con detalles dorados finos.
+ * La app es solo oscura (el <html> lleva la clase "dark" para los componentes de shadcn).
+ */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --negro: #0f0f0f; /* fondo principal */
+  --carbon: #161616; /* tarjetas e inputs */
+  --barra: #141414; /* barra inferior y footer */
+  --linea: #2a2620; /* bordes y separadores */
+  --dorado: #c9a96a; /* principal: botones y acentos */
+  --dorado-claro: #e2c58d; /* hover */
+  --dorado-oscuro: #1c1912; /* fondo de lo seleccionado */
+  --marfil: #ede6d8; /* texto principal */
+  --arena: #b5a688; /* texto secundario */
+  --apagado: #6e675a; /* no disponible; borde de inputs (3,2:1 sobre carbón) */
+  --inactivo: #9c927e; /* íconos de la barra inferior sin seleccionar */
+
+  color-scheme: dark;
+  --background: var(--negro);
+  --foreground: var(--marfil);
+  --card: var(--carbon);
+  --card-foreground: var(--marfil);
+  --popover: var(--carbon);
+  --popover-foreground: var(--marfil);
+  --primary: var(--dorado);
+  --primary-foreground: var(--negro);
+  --secondary: #1f1d19;
+  --secondary-foreground: var(--marfil);
+  --muted: #1f1d19;
+  --muted-foreground: var(--arena);
+  --accent: var(--dorado-oscuro);
+  --accent-foreground: var(--marfil);
+  --destructive: #eb6263;
+  --border: var(--linea);
+  --input: var(--apagado);
+  --ring: var(--dorado);
+  --chart-1: #b98f35;
+  --chart-2: #338ced;
+  --chart-3: #7f622b;
+  --chart-4: #d4ae5c;
+  --chart-5: #5e4a22;
+  --radius: 4px;
+  --sidebar: var(--barra);
+  --sidebar-foreground: var(--marfil);
+  --sidebar-primary: var(--dorado);
+  --sidebar-primary-foreground: var(--negro);
+  --sidebar-accent: var(--dorado-oscuro);
+  --sidebar-accent-foreground: var(--marfil);
+  --sidebar-border: var(--linea);
+  --sidebar-ring: var(--dorado);
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+/* Títulos: Big Shoulders 800 en mayúsculas, con el corte "Display" (eje opsz al máximo). */
+@utility title-display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variation-settings: "opsz" 72;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+/* Etiqueta de sección: "PRÓXIMA CITA", "HORARIOS DISPONIBLES". */
+@utility eyebrow {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  color: var(--dorado);
 }
 
 @layer base {
@@ -123,6 +140,10 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  ::selection {
+    background: var(--dorado);
+    color: var(--negro);
   }
   html {
     @apply font-sans;

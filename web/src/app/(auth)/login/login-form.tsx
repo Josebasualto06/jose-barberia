@@ -42,6 +42,7 @@ export function LoginForm({ next }: { next?: string }) {
               id="email"
               type="email"
               autoComplete="email"
+              className="h-12"
               aria-invalid={Boolean(errors.email)}
               {...form.register("email")}
             />
@@ -53,12 +54,13 @@ export function LoginForm({ next }: { next?: string }) {
               id="password"
               type="password"
               autoComplete="current-password"
+              className="h-12"
               aria-invalid={Boolean(errors.password)}
               {...form.register("password")}
             />
             <FieldError errors={[errors.password]} />
           </Field>
-          <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+          <Button type="submit" size="cta" className="mt-2 w-full" disabled={isSubmitting}>
             {isSubmitting ? "Ingresando..." : "Ingresar"}
           </Button>
         </FieldGroup>

@@ -13,7 +13,7 @@ import { sanitizeSearch, searchDigits } from "@/lib/search";
 import { PageHeader } from "../page-header";
 import { ClientAvatar } from "./client-avatar";
 
-export const metadata: Metadata = { title: "Clientes · JB Barbería" };
+export const metadata: Metadata = { title: "Clientes · JB.Barber" };
 
 const PAGE_SIZE = 100;
 
@@ -84,7 +84,7 @@ export default async function ClientsPage(props: PageProps<"/app/clientes">) {
                       {client.blocked_at && " · bloqueado"}
                     </p>
                   </div>
-                  {client.is_favorite && <StarIcon className="size-4 fill-amber-400 text-amber-400" aria-label="Favorito" />}
+                  {client.is_favorite && <StarIcon className="size-4 fill-primary text-primary" aria-label="Favorito" />}
                 </Link>
               </li>
             ))}

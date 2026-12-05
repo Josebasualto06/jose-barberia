@@ -19,7 +19,7 @@ import { ClientForm } from "../client-form";
 import { ClientPrivacyActions, RetryPhotoCleanup } from "./client-privacy-actions";
 import { PhotoUploader } from "./photo-uploader";
 
-export const metadata: Metadata = { title: "Cliente · JB Barbería" };
+export const metadata: Metadata = { title: "Cliente · JB.Barber" };
 
 const HISTORY_LIMIT = 20;
 
@@ -136,7 +136,7 @@ export default async function ClientDetailPage(props: PageProps<"/app/clientes/[
       />
       <div className="flex flex-col gap-4">
         {client.blocked_at && (
-          <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p role="status" className="rounded-lg border border-amber-700/60 bg-amber-950/40 px-3 py-2 text-sm text-amber-200">
             Bloqueado desde el {formatDateTime(client.blocked_at, timezone)} por una solicitud de privacidad: no aparece en
             listas para contactarlo. Desbloquéalo cuando la resuelvas.
           </p>

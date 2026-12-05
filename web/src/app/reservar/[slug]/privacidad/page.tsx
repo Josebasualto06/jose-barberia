@@ -27,11 +27,11 @@ export default async function PrivacyPage({ params }: PageProps<"/reservar/[slug
   const years = barber.retention_years;
 
   return (
-    <PublicShell>
-      <article className="flex flex-col gap-4 text-sm leading-relaxed [&_h2]:font-semibold [&_ul]:list-disc [&_ul]:pl-5">
-        <div>
-          <h1 className="text-xl font-semibold">Aviso de privacidad</h1>
-          <p className="text-muted-foreground">Actualizado el {formatLocalDate(PRIVACY_NOTICE_UPDATED, { day: "numeric", month: "long", year: "numeric" })}</p>
+    <PublicShell homeHref={`/reservar/${barber.slug}`}>
+      <article className="flex flex-col gap-4 text-sm leading-relaxed text-marfil/90 [&_a]:text-dorado [&_a]:underline [&_a]:underline-offset-4 [&_h2]:pt-2 [&_h2]:font-semibold [&_h2]:text-dorado [&_ul]:list-disc [&_ul]:pl-5">
+        <div className="flex flex-col gap-2">
+          <h1 className="title-display text-[44px] text-marfil">Aviso de privacidad</h1>
+          <p className="text-arena">Actualizado el {formatLocalDate(PRIVACY_NOTICE_UPDATED, { day: "numeric", month: "long", year: "numeric" })}</p>
         </div>
         <p>
           Este aviso explica cómo <strong>{name}</strong>

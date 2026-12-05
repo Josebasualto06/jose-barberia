@@ -22,7 +22,7 @@ import { MlCard } from "./ml-card";
 import { ReportsCard } from "./reports-card";
 import { OccupancyHeatmap } from "./occupancy-heatmap";
 
-export const metadata: Metadata = { title: "Estadísticas · JB Barbería" };
+export const metadata: Metadata = { title: "Estadísticas · JB.Barber" };
 
 const pct = (value: number) => `${Math.round(value * 100)}%`;
 
@@ -33,7 +33,7 @@ function DeltaLabel({ kpi, upIsGood = true, short = false }: { kpi: Kpi; upIsGoo
   const good = up === upIsGood;
   const Icon = up ? ArrowUpRightIcon : ArrowDownRightIcon;
   return (
-    <p className={cn("flex items-center gap-0.5 text-xs font-medium", good ? "text-[#006300]" : "text-[#d03b3b]")}>
+    <p className={cn("flex items-center gap-0.5 text-xs font-medium", good ? "text-[#53c556]" : "text-[#eb6263]")}>
       <Icon className="size-3.5" aria-hidden />
       {up ? "+" : "−"}
       {pct(Math.abs(change))} <span className="font-normal text-muted-foreground">{short ? "vs anterior" : "vs período anterior"}</span>

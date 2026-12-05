@@ -296,9 +296,9 @@ test("recorrido completo del panel en el celular", async ({ page, browser }, tes
     await rival.goto(visitor.url());
     await fillBooking(visitor, "Cliente Web E2E", "9 4444 5555", true);
     await fillBooking(rival, "Rival Web E2E", "9 6666 7777");
-    await visitor.getByRole("button", { name: "Reservar hora" }).click();
+    await visitor.getByRole("button", { name: /^Confirmar · / }).click();
     await expect(visitor).toHaveURL(/\/cita\/[0-9a-f-]{36}\?nueva=1$/);
-    await rival.getByRole("button", { name: "Reservar hora" }).click();
+    await rival.getByRole("button", { name: /^Confirmar · / }).click();
     await expect(rival.getByText(/se acaba de ocupar|ya no está disponible/).first()).toBeVisible();
     errors.push(...rivalErrors);
     await rival.close();

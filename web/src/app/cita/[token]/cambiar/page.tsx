@@ -3,10 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { PublicShell } from "@/components/public-shell";
+import { PublicShell, PublicTitle } from "@/components/public-shell";
 import { DayGrid, TimeGrid } from "@/components/slot-grids";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { freeSlotsByDay } from "@/lib/agenda";
 import { bookingWindow, isRealDate } from "@/lib/booking-window";
 import { canCancel, DAYS_PER_PAGE, displayName, loadPublicAppointment } from "@/lib/public-booking";
@@ -38,16 +37,11 @@ export default async function ReschedulePage({ params, searchParams }: PageProps
 
   if (!canCancel(appointment, barber.cancellation_notice_hours)) {
     return (
-      <PublicShell privacyHref={`/reservar/${barber.slug}/privacidad`}>
-        <Card>
-          <CardHeader>
-            <CardTitle>Ya no se puede cambiar online</CardTitle>
-            <CardDescription>
-              Los cambios se hacen con al menos {barber.cancellation_notice_hours} h de anticipación. Escríbele directo a {name}.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-        <Link href={back} className="text-center text-sm text-muted-foreground underline underline-offset-2">
+      <PublicShell homeHref={`/reservar/${barber.slug}`} privacyHref={`/reservar/${barber.slug}/privacidad`}>
+        <PublicTitle eyebrow={name} title="Ya no se puede cambiar online">
+          Los cambios se hacen con al menos {barber.cancellation_notice_hours} h de anticipación. Escríbele directo a {name}.
+        </PublicTitle>
+        <Link href={back} className="inline-flex min-h-11 items-center justify-center text-sm text-arena underline underline-offset-4 hover:text-marfil">
           Volver a mi hora
         </Link>
       </PublicShell>
@@ -79,19 +73,15 @@ export default async function ReschedulePage({ params, searchParams }: PageProps
   };
 
   return (
-    <PublicShell privacyHref={`/reservar/${barber.slug}/privacidad`}>
-      <header>
-        <p className="text-sm text-muted-foreground">{name}</p>
-        <h1 className="text-2xl font-semibold tracking-tight">Cambiar mi hora</h1>
-        <p className="mt-1 text-sm text-muted-foreground first-letter:uppercase">
-          {appointment.services.name} · ahora: {current}
-        </p>
-      </header>
+    <PublicShell homeHref={`/reservar/${barber.slug}`} privacyHref={`/reservar/${barber.slug}/privacidad`}>
+      <PublicTitle eyebrow={name} title="Cambiar mi hora">
+        {appointment.services.name} · ahora: {current}
+      </PublicTitle>
 
-      <section id="dia" className="flex scroll-mt-4 flex-col gap-3">
-        <h2 className="font-semibold">Elige el nuevo día</h2>
+      <section id="dia" className="flex scroll-mt-4 flex-col gap-4">
+        <h2 className="sr-only">Elige el nuevo día</h2>
         {openDays.length === 0 ? (
-          <p className="rounded-xl border border-dashed bg-card py-6 text-center text-sm text-muted-foreground">
+          <p className="rounded-xl border border-dashed border-linea bg-carbon py-6 text-center text-sm text-arena">
             No quedan horas libres en estas fechas.
           </p>
         ) : (
@@ -100,14 +90,14 @@ export default async function ReschedulePage({ params, searchParams }: PageProps
         {(dates.previous || dates.next) && (
           <div className="flex justify-between">
             {dates.previous ? (
-              <Link href={href({ desde: dates.previous }, "dia")} className={buttonVariants({ variant: "ghost", className: "h-10" })}>
+              <Link href={href({ desde: dates.previous }, "dia")} className={buttonVariants({ variant: "ghost", className: "h-11 text-arena" })}>
                 <ChevronLeftIcon /> Fechas anteriores
               </Link>
             ) : (
               <span />
             )}
             {dates.next && (
-              <Link href={href({ desde: dates.next }, "dia")} className={buttonVariants({ variant: "ghost", className: "h-10" })}>
+              <Link href={href({ desde: dates.next }, "dia")} className={buttonVariants({ variant: "ghost", className: "h-11 text-arena" })}>
                 Más fechas <ChevronRightIcon />
               </Link>
             )}
@@ -116,10 +106,12 @@ export default async function ReschedulePage({ params, searchParams }: PageProps
       </section>
 
       {date && (
-        <section id="hora" className="flex scroll-mt-4 flex-col gap-3">
-          <h2 className="font-semibold">Elige la hora · {formatLocalDate(date)}</h2>
+        <section id="hora" className="flex scroll-mt-4 flex-col gap-4">
+          <h2 className="eyebrow">
+            Horarios disponibles<span className="sr-only"> · {formatLocalDate(date)}</span>
+          </h2>
           {slots.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Ya no quedan horas ese día. Elige otro.</p>
+            <p className="text-sm text-arena">Ya no quedan horas ese día. Elige otro.</p>
           ) : (
             <TimeGrid times={slots.map((item) => item.time)} selected={slot?.time} hrefFor={(time) => href({ fecha: date, hora: time }, "confirmar")} />
           )}
@@ -127,21 +119,20 @@ export default async function ReschedulePage({ params, searchParams }: PageProps
       )}
 
       {date && slot && (
-        <section id="confirmar" className="flex scroll-mt-4 flex-col gap-3">
-          <Card size="sm">
-            <CardContent className="text-sm">
-              <p className="font-medium">Nueva hora</p>
-              <p className="text-muted-foreground first-letter:uppercase">
-                {formatLocalDate(date)}, {slot.time} · antes: {current}
-              </p>
-            </CardContent>
-          </Card>
+        <section id="confirmar" className="flex scroll-mt-4 flex-col gap-4">
+          <h2 className="eyebrow">Nueva hora</h2>
+          <div className="rounded-xl border border-dorado bg-dorado-oscuro px-5 py-4 text-[15px]">
+            <p className="font-semibold text-marfil first-letter:uppercase">
+              {formatLocalDate(date)}, {slot.time}
+            </p>
+            <p className="text-sm text-arena first-letter:uppercase">antes: {current}</p>
+          </div>
           <ConfirmReschedule token={token} startsAt={slot.start.toISOString()} />
-          <p className="text-xs text-muted-foreground">Tu hora queda pendiente hasta que {name} confirme el cambio.</p>
+          <p className="text-xs text-arena">Tu hora queda pendiente hasta que {name} confirme el cambio.</p>
         </section>
       )}
 
-      <Link href={back} className="text-center text-sm text-muted-foreground underline underline-offset-2">
+      <Link href={back} className="inline-flex min-h-11 items-center justify-center text-sm text-arena underline underline-offset-4 hover:text-marfil">
         Mantener mi hora actual
       </Link>
     </PublicShell>

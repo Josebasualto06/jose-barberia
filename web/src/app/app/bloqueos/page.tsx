@@ -8,7 +8,7 @@ import { PageHeader } from "../page-header";
 import { DeleteBlockButton } from "./delete-block-button";
 import { TimeBlockForm } from "./time-block-form";
 
-export const metadata: Metadata = { title: "Bloqueos · JB Barbería" };
+export const metadata: Metadata = { title: "Bloqueos · JB.Barber" };
 
 function describeRange(startsAt: string, endsAt: string, timeZone: string): string {
   const start = utcToZonedParts(startsAt, timeZone);

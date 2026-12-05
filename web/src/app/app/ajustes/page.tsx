@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 
 import { PageHeader } from "../page-header";
 
-export const metadata: Metadata = { title: "Ajustes · JB Barbería" };
+export const metadata: Metadata = { title: "Ajustes · JB.Barber" };
 
 const SECTIONS = [
   { href: "/app/servicios", icon: ScissorsIcon, title: "Servicios", description: "Precios y duración de cada servicio." },

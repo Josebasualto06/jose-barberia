@@ -10,6 +10,7 @@ type TurnstileApi = {
       sitekey: string;
       language: string;
       size: "flexible";
+      theme: "dark";
       callback: (token: string) => void;
       "expired-callback": () => void;
       "error-callback": () => void;
@@ -43,6 +44,7 @@ export function Turnstile({ siteKey, onToken }: { siteKey: string; onToken: (tok
       sitekey: siteKey,
       language: "es",
       size: "flexible",
+      theme: "dark",
       callback: (token) => callback.current(token),
       "expired-callback": () => callback.current(""),
       "error-callback": () => callback.current(""),

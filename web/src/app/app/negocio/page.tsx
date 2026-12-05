@@ -5,7 +5,7 @@ import { getBarber } from "@/lib/auth/require-barber";
 import { PageHeader } from "../page-header";
 import { BusinessForm } from "./business-form";
 
-export const metadata: Metadata = { title: "Negocio · JB Barbería" };
+export const metadata: Metadata = { title: "Negocio · JB.Barber" };
 
 export default async function BusinessPage() {
   const barber = await getBarber();

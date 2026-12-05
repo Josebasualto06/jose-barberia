@@ -13,7 +13,7 @@ import { PageHeader } from "../page-header";
 import { AppointmentCard } from "./appointment-card";
 import { DateNav } from "./date-nav";
 
-export const metadata: Metadata = { title: "Agenda · JB Barbería" };
+export const metadata: Metadata = { title: "Agenda · JB.Barber" };
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const COUNTS_AS_INCOME = new Set(["pendiente", "confirmada", "completada"]);

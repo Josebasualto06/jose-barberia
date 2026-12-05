@@ -25,7 +25,7 @@ function Badge({ count, className }: { count: number; className?: string }) {
   if (count <= 0) return null;
   return (
     <span
-      className={cn("inline-flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-4 font-semibold text-white tabular-nums", className)}
+      className={cn("inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 font-semibold text-primary-foreground tabular-nums", className)}
       aria-label={`${count} cita${count === 1 ? "" : "s"} por confirmar`}
     >
       {count > 9 ? "9+" : count}
@@ -51,8 +51,8 @@ export function TopNav({ pendingToday = 0 }: { pendingToday?: number }) {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-              active && "bg-muted font-medium text-foreground",
+              "inline-flex min-h-11 items-center rounded-md px-3 text-sm text-inactivo transition-colors hover:text-marfil",
+              active && "font-semibold text-dorado hover:text-dorado",
             )}
           >
             {label}
@@ -69,7 +69,7 @@ export function BottomNav({ pendingToday = 0 }: { pendingToday?: number }) {
   const pathname = usePathname();
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 flex border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-linea bg-barra pb-[env(safe-area-inset-bottom)] md:hidden"
       aria-label="Secciones"
     >
       {LINKS.map(({ href, label, icon: Icon, matches }) => {
@@ -80,12 +80,12 @@ export function BottomNav({ pendingToday = 0 }: { pendingToday?: number }) {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] text-muted-foreground",
-              active && "font-medium text-foreground",
+              "flex min-h-14 flex-1 flex-col items-center justify-center gap-1 pt-2.5 pb-2 text-[12px] font-medium text-inactivo",
+              active && "font-semibold text-dorado",
             )}
           >
             <span className="relative">
-              <Icon className="size-5" aria-hidden />
+              <Icon className="size-6" strokeWidth={1.7} aria-hidden />
               {href === "/app" && <Badge count={pendingToday} className="absolute -top-1.5 -right-2.5" />}
             </span>
             {label}

@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "../../page-header";
 import { ClientForm } from "../client-form";
 
-export const metadata: Metadata = { title: "Nuevo cliente · JB Barbería" };
+export const metadata: Metadata = { title: "Nuevo cliente · JB.Barber" };
 
 export default function NewClientPage() {
   return (

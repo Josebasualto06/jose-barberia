@@ -1,5 +1,7 @@
 import { LogOutIcon } from "lucide-react";
+import Link from "next/link";
 
+import { Wordmark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { getBarber, requireBarber } from "@/lib/auth/require-barber";
@@ -11,24 +13,32 @@ import { BottomNav, TopNav } from "./nav";
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const { supabase } = await requireBarber();
   const [barber, webPending] = await Promise.all([getBarber(), countPendingWebBookings(supabase, new Date())]);
+  const business = barber.business_name || "Mi barbería";
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between gap-4 px-4">
-          <span className="truncate font-semibold">{barber.business_name || "Mi barbería"}</span>
+      <header className="sticky top-0 z-30 border-b border-linea bg-background/95 backdrop-blur">
+        <div className="mx-auto flex h-16 w-full max-w-3xl items-center justify-between gap-4 px-4">
+          <Link href="/app" title={business} className="shrink-0 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+            <Wordmark compact />
+          </Link>
           <TopNav pendingToday={webPending} />
           <form action={logout}>
-            <Button type="submit" variant="ghost" size="sm" aria-label="Cerrar sesión">
-              <LogOutIcon />
+            <Button
+              type="submit"
+              variant="outline"
+              aria-label="Cerrar sesión"
+              className="size-11 rounded-full text-dorado sm:w-auto sm:px-4"
+            >
+              <LogOutIcon strokeWidth={1.7} />
               <span className="hidden sm:inline">Salir</span>
             </Button>
           </form>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-24 md:pb-10">{children}</main>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-28 md:pb-10">{children}</main>
       <BottomNav pendingToday={webPending} />
-      <Toaster position="top-center" richColors />
+      <Toaster position="top-center" richColors theme="dark" />
     </div>
   );
 }

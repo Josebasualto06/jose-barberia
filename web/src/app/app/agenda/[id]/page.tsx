@@ -22,7 +22,7 @@ import { DetailsForm } from "./details-form";
 import { RescheduleForm } from "./reschedule-form";
 import { StatusActions } from "./status-actions";
 
-export const metadata: Metadata = { title: "Cita · JB Barbería" };
+export const metadata: Metadata = { title: "Cita · JB.Barber" };
 
 export default async function AppointmentPage(props: PageProps<"/app/agenda/[id]">) {
   const { id } = await props.params;
@@ -77,7 +77,7 @@ export default async function AppointmentPage(props: PageProps<"/app/agenda/[id]
             </p>
             {risk && (
               <div className={cn("flex gap-2 text-sm", risk.high ? "font-medium" : "text-muted-foreground")}>
-                {risk.high && <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-[#d03b3b]" aria-hidden />}
+                {risk.high && <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-[#eb6263]" aria-hidden />}
                 <p>
                   Riesgo de que no llegue: {risk.percent}%{risk.basePercent !== null && ` (tus citas: ${risk.basePercent}%)`}.
                   {risk.high && " Más alto que lo normal: confírmala por WhatsApp."}

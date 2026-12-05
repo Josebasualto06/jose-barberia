@@ -11,7 +11,7 @@ import { absoluteUrl, waitlistMessage, whatsappLink } from "@/lib/whatsapp";
 import { PageHeader } from "../page-header";
 import { WaitlistRow } from "./waitlist-row";
 
-export const metadata: Metadata = { title: "Lista de espera · JB Barbería" };
+export const metadata: Metadata = { title: "Lista de espera · JB.Barber" };
 
 export default async function WaitlistPage() {
   const { supabase } = await requireBarber();
