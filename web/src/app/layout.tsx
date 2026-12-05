@@ -2,6 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Big_Shoulders, Bodoni_Moda, Montserrat } from "next/font/google";
 import "./globals.css";
 
+import { THEME_COLOR } from "@/lib/theme";
+import { getTheme } from "@/lib/theme-server";
+import { cn } from "@/lib/utils";
+
 // next/font las sirve desde nuestro dominio: el navegador del cliente no consulta a Google
 // (ni le entrega su IP), y no hace falta abrir la CSP a fonts.googleapis.com.
 const montserrat = Montserrat({
@@ -30,16 +34,17 @@ export const metadata: Metadata = {
   appleWebApp: { title: "JB.Barber", statusBarStyle: "black" },
 };
 
-export const viewport: Viewport = {
-  themeColor: "#0f0f0f",
-  colorScheme: "dark",
-};
+export async function generateViewport(): Promise<Viewport> {
+  const theme = await getTheme();
+  return { themeColor: THEME_COLOR[theme], colorScheme: theme === "dia" ? "light" : "dark" };
+}
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const theme = await getTheme();
   return (
     <html
       lang="es-CL"
-      className={`dark ${montserrat.variable} ${bigShoulders.variable} ${bodoniModa.variable} h-full antialiased`}
+      className={cn(theme === "oscuro" && "dark", montserrat.variable, bigShoulders.variable, bodoniModa.variable, "h-full antialiased")}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

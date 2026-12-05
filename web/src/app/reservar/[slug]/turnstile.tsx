@@ -10,7 +10,7 @@ type TurnstileApi = {
       sitekey: string;
       language: string;
       size: "flexible";
-      theme: "dark";
+      theme: "dark" | "light";
       callback: (token: string) => void;
       "expired-callback": () => void;
       "error-callback": () => void;
@@ -44,7 +44,8 @@ export function Turnstile({ siteKey, onToken }: { siteKey: string; onToken: (tok
       sitekey: siteKey,
       language: "es",
       size: "flexible",
-      theme: "dark",
+      // Se lee al montar: si cambian el tema con el widget en pantalla, queda en el anterior (no afecta la verificación).
+      theme: document.documentElement.classList.contains("dark") ? "dark" : "light",
       callback: (token) => callback.current(token),
       "expired-callback": () => callback.current(""),
       "error-callback": () => callback.current(""),

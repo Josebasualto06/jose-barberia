@@ -93,7 +93,7 @@ export function GoalCard({ goal, monthRevenue }: { goal: GoalProgress | null; mo
           aria-valuemax={100}
           aria-label="Avance de la meta"
         >
-          <div className="h-full rounded-full bg-primary" style={{ width: `${percent * 100}%` }} />
+          <div className="h-full rounded-full bg-dorado" style={{ width: `${percent * 100}%` }} />
         </div>
         <p className="text-sm text-muted-foreground">{STATUS_TEXT[goal.status](goal)}</p>
         {editing && <GoalForm initial={goal.goal} onDone={() => setEditing(false)} />}

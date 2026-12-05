@@ -74,7 +74,7 @@ export default async function TodayPage() {
                 <li key={step.label}>
                   <Link href={step.href} className="flex items-center gap-3 py-3 text-sm hover:underline">
                     {step.done ? (
-                      <CheckCircle2Icon className="size-5 shrink-0 text-primary" aria-label="Listo" />
+                      <CheckCircle2Icon className="size-5 shrink-0 text-dorado" aria-label="Listo" />
                     ) : (
                       <CircleIcon className="size-5 shrink-0 text-muted-foreground" aria-label="Pendiente" />
                     )}

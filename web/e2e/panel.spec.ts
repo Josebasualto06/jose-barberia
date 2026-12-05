@@ -110,6 +110,17 @@ test("recorrido completo del panel en el celular", async ({ page, browser }, tes
     await expect(page).toHaveURL(/\/login\?next=%2Fapp%2Fclientes/);
   });
 
+  await test.step("modo día: se activa al instante y se recuerda al recargar", async () => {
+    const html = page.locator("html");
+    await expect(html).toHaveClass(/\bdark\b/);
+    await page.getByRole("button", { name: "Cambiar a modo día" }).click();
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    await page.reload();
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    await page.getByRole("button", { name: "Cambiar a modo oscuro" }).click();
+    await expect(html).toHaveClass(/\bdark\b/);
+  });
+
   await test.step("login", async () => {
     await page.getByLabel("Correo").fill(user.email);
     await page.getByLabel("Contraseña").fill(user.password);

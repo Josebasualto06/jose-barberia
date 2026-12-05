@@ -77,7 +77,7 @@ export default async function AppointmentPage(props: PageProps<"/app/agenda/[id]
             </p>
             {risk && (
               <div className={cn("flex gap-2 text-sm", risk.high ? "font-medium" : "text-muted-foreground")}>
-                {risk.high && <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-[#eb6263]" aria-hidden />}
+                {risk.high && <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />}
                 <p>
                   Riesgo de que no llegue: {risk.percent}%{risk.basePercent !== null && ` (tus citas: ${risk.basePercent}%)`}.
                   {risk.high && " Más alto que lo normal: confírmala por WhatsApp."}

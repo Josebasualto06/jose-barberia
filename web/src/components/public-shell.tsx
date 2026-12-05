@@ -1,10 +1,12 @@
 import Link from "next/link";
 
 import { Wordmark } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 
 /** Botón secundario de la marca sobre las pantallas públicas: borde y texto dorados, fondo transparente. */
-export const PUBLIC_OUTLINE = "border-primary bg-transparent text-primary hover:bg-dorado-oscuro hover:text-dorado-claro dark:border-primary dark:bg-transparent dark:hover:bg-dorado-oscuro";
+export const PUBLIC_OUTLINE =
+  "border-dorado bg-transparent text-dorado hover:bg-dorado-oscuro hover:text-dorado dark:border-dorado dark:bg-transparent dark:hover:bg-dorado-oscuro dark:hover:text-dorado-claro";
 
 type Props = {
   children: React.ReactNode;
@@ -35,7 +37,10 @@ export function PublicShell({ children, privacyHref, homeHref, nav, wide = false
           ) : (
             <Wordmark />
           )}
-          {nav}
+          <div className="flex items-center gap-6">
+            {nav}
+            <ThemeToggle />
+          </div>
         </div>
       </header>
       <main className={cn("mx-auto flex w-full flex-1 flex-col gap-8 px-5 py-8", wide ? "max-w-6xl md:px-10 md:py-14" : "max-w-md")}>

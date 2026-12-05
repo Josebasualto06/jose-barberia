@@ -4,20 +4,21 @@ import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Too
 
 import { formatCLP } from "@/lib/money";
 
-// Tokens validados con el script de la guía de visualización sobre la tarjeta oscura (#161616).
-// El dorado de la marca (#c9a96a) es muy claro y grisáceo para barras: la serie usa un dorado más saturado.
+// Variables de globals.css, con valores propios para modo oscuro y modo día, validados con el script
+// de la guía de visualización sobre la tarjeta de cada modo. El oro de la marca (#c9a96a) es muy claro y
+// grisáceo para barras: la serie usa un dorado más saturado.
 const TOKENS = {
-  series: "#b98f35",
-  /** Tono apagado del mismo dorado (validado, 2,1:1 sobre la tarjeta): barra en curso, no comparable aún. */
-  seriesPartial: "#5e4a22",
-  grid: "#2a2620",
-  axis: "#4a4438",
-  muted: "#b5a688",
-  ink: "#ede6d8",
-  cursor: "rgba(237, 230, 216, 0.06)",
-  /** Segunda serie categórica (validada junto al dorado: ΔE daltonismo 26,8). */
-  series2: "#338ced",
-  surface: "#161616",
+  series: "var(--chart-1)",
+  /** Tono apagado del mismo dorado (~2:1 sobre la tarjeta): barra en curso, no comparable aún. */
+  seriesPartial: "var(--chart-partial)",
+  grid: "var(--linea)",
+  axis: "var(--chart-axis)",
+  muted: "var(--arena)",
+  ink: "var(--marfil)",
+  cursor: "var(--chart-cursor)",
+  /** Segunda serie categórica (validada junto al dorado: ΔE daltonismo ≥ 26 en ambos modos). */
+  series2: "var(--chart-2)",
+  surface: "var(--carbon)",
 };
 
 export type ValueFormat = "clp" | "count";

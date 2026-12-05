@@ -162,7 +162,7 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
                     <span className="text-[17px] font-semibold text-dorado tabular-nums">{formatCLP(item.price)}</span>
                     <span
                       aria-hidden
-                      className="flex size-11 shrink-0 items-center justify-center rounded-full border border-dorado text-dorado transition-colors group-hover:bg-dorado group-hover:text-negro"
+                      className="flex size-11 shrink-0 items-center justify-center rounded-full border border-dorado text-dorado transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
                     >
                       <PlusIcon className="size-5" strokeWidth={1.7} />
                     </span>
@@ -265,7 +265,7 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
             Horarios disponibles<span className="sr-only"> · {formatLocalDate(date)}</span>
           </h2>
           {lostTime && (
-            <p role="alert" className="rounded-lg border border-amber-700/60 bg-amber-950/40 px-3 py-2 text-sm text-amber-200">
+            <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200">
               La hora de las {lostTime} ya no está disponible. Elige otra.
             </p>
           )}

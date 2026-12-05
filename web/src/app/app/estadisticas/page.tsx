@@ -33,7 +33,7 @@ function DeltaLabel({ kpi, upIsGood = true, short = false }: { kpi: Kpi; upIsGoo
   const good = up === upIsGood;
   const Icon = up ? ArrowUpRightIcon : ArrowDownRightIcon;
   return (
-    <p className={cn("flex items-center gap-0.5 text-xs font-medium", good ? "text-[#53c556]" : "text-[#eb6263]")}>
+    <p className={cn("flex items-center gap-0.5 text-xs font-medium", good ? "text-bien" : "text-destructive")}>
       <Icon className="size-3.5" aria-hidden />
       {up ? "+" : "−"}
       {pct(Math.abs(change))} <span className="font-normal text-muted-foreground">{short ? "vs anterior" : "vs período anterior"}</span>
@@ -200,7 +200,7 @@ export default async function StatsPage(props: PageProps<"/app/estadisticas">) {
           <CardContent>
             <ColumnChart data={stats.revenueSeries} format="clp" ariaLabel="Gráfico de ingresos del período" />
             <p className="mt-2 text-xs text-muted-foreground">
-              La barra más clara es {period === 30 ? "hoy" : period === 90 ? "la semana en curso" : "el mes en curso"}: aún no está completa.
+              La barra más tenue es {period === 30 ? "hoy" : period === 90 ? "la semana en curso" : "el mes en curso"}: aún no está completa.
             </p>
             <DataTable caption="Ingresos" columns={["Período", "Ingresos"]} rows={stats.revenueSeries.map((row) => [row.label, formatCLP(row.value)])} />
           </CardContent>

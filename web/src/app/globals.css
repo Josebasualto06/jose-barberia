@@ -22,6 +22,7 @@
   --color-arena: var(--arena);
   --color-apagado: var(--apagado);
   --color-inactivo: var(--inactivo);
+  --color-bien: var(--bien);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -30,9 +31,6 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
@@ -62,55 +60,115 @@
 }
 
 /*
- * Identidad JB.Barber: fondo negro plano con detalles dorados finos.
- * La app es solo oscura (el <html> lleva la clase "dark" para los componentes de shadcn).
+ * Identidad JB.Barber en dos modos, elegidos por dispositivo (cookie "tema", ver src/lib/theme.ts):
+ * - Oscuro (por defecto, clase "dark" en <html>): fondo negro plano con detalles dorados finos.
+ * - Día (:root sin "dark"): papel cálido, tinta casi negra y dorado profundo.
+ * Los nombres de marca son roles, no colores fijos: en modo día --negro es el fondo claro y --marfil la tinta.
+ * El botón principal es el mismo oro (#c9a96a) en ambos modos; texto, líneas e íconos dorados usan --dorado,
+ * que en día se oscurece para leerse sobre papel (5,6:1). No usar --primary como color de texto.
  */
 :root {
-  --negro: #0f0f0f; /* fondo principal */
-  --carbon: #161616; /* tarjetas e inputs */
-  --barra: #141414; /* barra inferior y footer */
-  --linea: #2a2620; /* bordes y separadores */
-  --dorado: #c9a96a; /* principal: botones y acentos */
-  --dorado-claro: #e2c58d; /* hover */
-  --dorado-oscuro: #1c1912; /* fondo de lo seleccionado */
-  --marfil: #ede6d8; /* texto principal */
-  --arena: #b5a688; /* texto secundario */
-  --apagado: #6e675a; /* no disponible; borde de inputs (3,2:1 sobre carbón) */
-  --inactivo: #9c927e; /* íconos de la barra inferior sin seleccionar */
+  --negro: #f6f2ea; /* fondo principal */
+  --carbon: #fffdf8; /* tarjetas e inputs */
+  --barra: #efe9dd; /* barra inferior y footer */
+  --linea: #e0d6c3; /* bordes y separadores */
+  --dorado: #7a5b21; /* texto, íconos y bordes dorados (5,6:1 sobre el fondo) */
+  --dorado-claro: #d7bd88; /* hover del botón dorado */
+  --dorado-oscuro: #f3e8d2; /* fondo de lo seleccionado */
+  --marfil: #1b1813; /* texto principal */
+  --arena: #675c49; /* texto secundario (5,9:1) */
+  --apagado: #958a74; /* no disponible; borde de inputs (3,4:1 sobre la tarjeta) */
+  --inactivo: #6d6454; /* íconos de la barra inferior sin seleccionar (4,8:1) */
+  --bien: #006c10; /* variación favorable en Estadísticas */
 
-  color-scheme: dark;
+  /* Gráficos, validados con la guía de visualización sobre la tarjeta (#fffdf8). */
+  --chart-1: #a67c26;
+  --chart-2: #257de0;
+  --chart-partial: #cdb176;
+  --chart-axis: #b3a993;
+  --chart-cursor: rgba(27, 24, 19, 0.05);
+  /* Mapa de ocupación: más lleno = más oscuro. Tinta oscura sobre los dos primeros tramos, clara sobre el resto. */
+  --heat-1: #cfa75a;
+  --heat-2: #b38a33;
+  --heat-3: #8f6a21;
+  --heat-4: #71541a;
+  --heat-5: #523c11;
+  --heat-ink-1: #1b1813;
+  --heat-ink-2: #1b1813;
+  --heat-ink-3: #fffdf8;
+  --heat-ink-4: #fffdf8;
+  --heat-ink-5: #fffdf8;
+  --heat-closed: #ede6d8;
+  --heat-closed-ink: #6d6454;
+
+  color-scheme: light;
   --background: var(--negro);
   --foreground: var(--marfil);
   --card: var(--carbon);
   --card-foreground: var(--marfil);
   --popover: var(--carbon);
   --popover-foreground: var(--marfil);
-  --primary: var(--dorado);
-  --primary-foreground: var(--negro);
-  --secondary: #1f1d19;
+  --primary: #c9a96a;
+  --primary-foreground: #0f0f0f;
+  --secondary: #ede6d8;
   --secondary-foreground: var(--marfil);
-  --muted: #1f1d19;
+  --muted: #ede6d8;
   --muted-foreground: var(--arena);
   --accent: var(--dorado-oscuro);
   --accent-foreground: var(--marfil);
-  --destructive: #eb6263;
+  --destructive: #bf3535;
   --border: var(--linea);
   --input: var(--apagado);
   --ring: var(--dorado);
-  --chart-1: #b98f35;
-  --chart-2: #338ced;
-  --chart-3: #7f622b;
-  --chart-4: #d4ae5c;
-  --chart-5: #5e4a22;
   --radius: 4px;
   --sidebar: var(--barra);
   --sidebar-foreground: var(--marfil);
-  --sidebar-primary: var(--dorado);
-  --sidebar-primary-foreground: var(--negro);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: var(--dorado-oscuro);
   --sidebar-accent-foreground: var(--marfil);
   --sidebar-border: var(--linea);
   --sidebar-ring: var(--dorado);
+}
+
+.dark {
+  --negro: #0f0f0f;
+  --carbon: #161616;
+  --barra: #141414;
+  --linea: #2a2620;
+  --dorado: #c9a96a;
+  --dorado-claro: #e2c58d;
+  --dorado-oscuro: #1c1912;
+  --marfil: #ede6d8;
+  --arena: #b5a688;
+  --apagado: #6e675a; /* 3,2:1 sobre carbón */
+  --inactivo: #9c927e;
+  --bien: #53c556;
+
+  /* Validados sobre la tarjeta oscura (#161616). El oro de la marca es muy claro y grisáceo para una serie. */
+  --chart-1: #b98f35;
+  --chart-2: #338ced;
+  --chart-partial: #5e4a22;
+  --chart-axis: #4a4438;
+  --chart-cursor: rgba(237, 230, 216, 0.06);
+  /* Mapa de ocupación: más lleno = más claro. */
+  --heat-1: #5e4a22;
+  --heat-2: #7f622b;
+  --heat-3: #b98f35;
+  --heat-4: #d4ae5c;
+  --heat-5: #ecd29a;
+  --heat-ink-1: #ede6d8;
+  --heat-ink-2: #ede6d8;
+  --heat-ink-3: #0f0f0f;
+  --heat-ink-4: #0f0f0f;
+  --heat-ink-5: #0f0f0f;
+  --heat-closed: #1f1d19;
+  --heat-closed-ink: #9c927e;
+
+  color-scheme: dark;
+  --secondary: #1f1d19;
+  --muted: #1f1d19;
+  --destructive: #eb6263;
 }
 
 /* Títulos: Big Shoulders 800 en mayúsculas, con el corte "Display" (eje opsz al máximo). */

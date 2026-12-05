@@ -1,21 +1,22 @@
 import type { WeekdayHourRow } from "@/lib/insights";
 import { WEEKDAY_DISPLAY_ORDER, WEEKDAYS } from "@/lib/time";
 
-// Rampa ordinal de un solo tono (dorado), validada sobre la tarjeta oscura: más lleno = más claro.
+// Rampa ordinal de un solo tono (dorado), validada sobre la tarjeta de cada modo (globals.css):
+// en oscuro, más lleno = más claro; en día, más lleno = más oscuro (lo más vacío se acerca al fondo).
 const BINS = [
-  { max: 0.2, fill: "#5e4a22", ink: "#ede6d8", label: "0–20%" },
-  { max: 0.4, fill: "#7f622b", ink: "#ede6d8", label: "20–40%" },
-  { max: 0.6, fill: "#b98f35", ink: "#0f0f0f", label: "40–60%" },
-  { max: 0.8, fill: "#d4ae5c", ink: "#0f0f0f", label: "60–80%" },
-  { max: Infinity, fill: "#ecd29a", ink: "#0f0f0f", label: "80–100%" },
+  { max: 0.2, fill: "var(--heat-1)", ink: "var(--heat-ink-1)", label: "0–20%" },
+  { max: 0.4, fill: "var(--heat-2)", ink: "var(--heat-ink-2)", label: "20–40%" },
+  { max: 0.6, fill: "var(--heat-3)", ink: "var(--heat-ink-3)", label: "40–60%" },
+  { max: 0.8, fill: "var(--heat-4)", ink: "var(--heat-ink-4)", label: "60–80%" },
+  { max: Infinity, fill: "var(--heat-5)", ink: "var(--heat-ink-5)", label: "80–100%" },
 ];
-const CLOSED = { fill: "#1f1d19", ink: "#9c927e" };
+const CLOSED = { fill: "var(--heat-closed)", ink: "var(--heat-closed-ink)" };
 
 const binFor = (occupancy: number) => BINS.find((bin) => occupancy <= bin.max) ?? BINS[BINS.length - 1]!;
 
 /**
  * Ocupación por día × hora como tabla real (es su propia vista de datos accesible).
- * Gris con "—" = cerrado; dorado = abierto, más claro = más lleno.
+ * Gris con "—" = cerrado; dorado = abierto, más contraste con la tarjeta = más lleno.
  */
 export function OccupancyHeatmap({ rows }: { rows: WeekdayHourRow[] }) {
   const open = rows.filter((row) => row.available_minutes > 0);

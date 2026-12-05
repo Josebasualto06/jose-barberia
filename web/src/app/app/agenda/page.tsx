@@ -57,7 +57,7 @@ export default async function AgendaPage(props: PageProps<"/app/agenda">) {
             return (
               <section key={day}>
                 <Link href={`/app/agenda?fecha=${day}`} className="mb-2 flex items-baseline justify-between hover:underline">
-                  <h2 className={day === today ? "font-semibold text-primary" : "font-semibold"}>
+                  <h2 className={day === today ? "font-semibold text-dorado" : "font-semibold"}>
                     {formatLocalDate(day, { weekday: "long", day: "numeric", month: "short" })}
                   </h2>
                   <span className="text-sm text-muted-foreground">

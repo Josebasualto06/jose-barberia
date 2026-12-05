@@ -32,7 +32,8 @@ Orden acordado con José (2026-11-26):
 La Fase 5b (privacidad) quedó **aprobada** el 2026-11-26. Las fases 8, 10 (código), 5c, 9 y 7b se
 implementaron el 2026-12-03 en ese orden (un commit por fase, sin push) y esperan la revisión de José.
 El 2026-12-05 se aplicó la identidad visual negro/dorado de JB.Barber (solo diseño; sin elegir barbero,
-cuentas de cliente, categorías de servicios ni dirección, que no existen en la app): espera revisión de José.
+cuentas de cliente, categorías de servicios ni dirección, que no existen en la app) y, a pedido de José, el
+modo día con botón sol/luna en todas las pantallas y "Casablanca" en el logo: espera revisión de José.
 
 ## Estructura del repo
 
@@ -208,19 +209,27 @@ Desde `data-science/` (ver su README): `.venv/Scripts/python -m pytest` (25 test
   `revoke_marketing_by_token` (service_role). Plazo de respuesta de referencia: 30 días corridos
   (`RESPONSE_DAYS`, de guías secundarias: confirmar en el texto oficial). Si cambia el aviso de privacidad,
   actualizar `PRIVACY_NOTICE_UPDATED`. Toda pantalla pública usa `PublicShell privacyHref`.
-- Gráficos: seguir la skill `dataviz` (una serie = un dorado validado `#b98f35` sobre la tarjeta `#161616`,
-  barras ≤24px, tabla "Ver datos", validar colores con su script y `--mode dark --surface "#161616"`). El dorado
-  de la marca `#c9a96a` **no** pasa como serie (muy claro y grisáceo). Mapa de ocupación = 5 tramos ordinales
-  dorados validados (más lleno = más claro) + gris para cerrado.
-- **Identidad visual JB.Barber (2026-12-05)**: app **solo oscura** (`<html class="dark">`, `color-scheme: dark`).
-  Paleta de marca como variables en `globals.css` (`--negro` fondo, `--carbon` tarjetas/inputs, `--barra`,
-  `--linea`, `--dorado` principal, `--dorado-claro` hover, `--dorado-oscuro` seleccionado, `--marfil` texto,
-  `--arena` secundario, `--apagado`, `--inactivo`) con utilidades Tailwind (`bg-carbon`, `text-arena`, …) y los
-  tokens de shadcn apuntando a ellas. Utilidades `title-display` (Big Shoulders 800 mayúsculas) y `eyebrow`
+- Gráficos: seguir la skill `dataviz` (barras ≤24px, tabla "Ver datos"). Colores **solo por variables CSS** de
+  `globals.css` (`--chart-1`, `--chart-2`, `--chart-partial`, `--chart-axis`, `--chart-cursor`, `--heat-*`), con un
+  valor por modo, cada uno validado con su script sobre la tarjeta de ese modo: oscuro `--mode dark --surface
+  "#161616"` (serie `#b98f35`), día `--mode light --surface "#fffdf8"` (serie `#a67c26`). El oro de la marca
+  `#c9a96a` **no** pasa como serie (muy claro y grisáceo). Mapa de ocupación = 5 tramos ordinales dorados
+  validados (`--ordinal`; en oscuro más lleno = más claro, en día más oscuro) + gris para cerrado.
+- **Identidad visual JB.Barber (2026-12-05)**: **modo oscuro (por defecto) y modo día**, elegidos por dispositivo con
+  el botón sol/luna (`ThemeToggle`, en el encabezado del panel, de las pantallas públicas y del login). Se guarda en
+  la cookie `tema` (`src/lib/theme.ts`); el layout raíz la lee (`getTheme()`) y pinta `<html class="dark">` desde
+  el servidor: sin parpadeo ni script en el `<head>`. No usar `next-themes` (solo lo usa `sonner.tsx`, que recibe
+  el tema por prop). Paleta de marca como variables en `globals.css`: `:root` = día, `.dark` = oscuro. Los nombres
+  son **roles**, no colores (`--negro` fondo, `--carbon` tarjetas/inputs, `--barra`, `--linea`, `--dorado`
+  texto/íconos/bordes dorados, `--dorado-claro` hover, `--dorado-oscuro` seleccionado, `--marfil` texto, `--arena`
+  secundario, `--apagado`, `--inactivo`, `--bien` variación favorable): en día `--negro` es papel claro y `--marfil`
+  tinta. El relleno dorado de botones es `--primary` (`#c9a96a` en ambos modos, texto `primary-foreground`);
+  **`text-primary` no se usa** (no se lee sobre papel): texto dorado = `text-dorado`. Sin hex sueltos en componentes.
+  Utilidades Tailwind (`bg-carbon`, `text-arena`, …) y tokens de shadcn apuntan a esas variables. Utilidades `title-display` (Big Shoulders 800 mayúsculas) y `eyebrow`
   (etiqueta dorada espaciada). Fuentes con `next/font` (sin pedir nada a Google desde el navegador):
   Montserrat (texto), **Big Shoulders con `opsz` 72** (Google renombró "Big Shoulders Display"), Bodoni Moda
-  solo monograma y portada. Logos en `src/components/brand.tsx` (`Wordmark`, `Seal`); en SVG la fuente va por
-  clase, nunca por nombre (next/font la publica con hash). Botón de marca: `size="cta"` (54 px);
+  solo monograma y portada. Logos en `src/components/brand.tsx` (`Wordmark`, `Seal`; "EST. 06 — CASABLANCA"); en
+  SVG la fuente y el color van por clase (`font-sans`, `fill-dorado`, `stroke-dorado`), nunca por nombre ni hex. Botón de marca: `size="cta"` (54 px);
   secundario dorado en pantallas públicas: `PUBLIC_OUTLINE`. Encabezados públicos: `PublicTitle`.
   `favicon.ico`, `icon.png` y `apple-icon.png` (en `src/app/`) se generaron renderizando Bodoni Moda con Chromium.
   Reservas web quedan **pendientes**: la pantalla tras reservar dice "¡Hora reservada!", y "¡Reserva

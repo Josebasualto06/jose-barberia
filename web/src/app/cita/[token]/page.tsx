@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 
 const STATUS: Record<string, { label: string; tone: string }> = {
   pendiente: { label: "Pendiente de confirmación", tone: "border border-dashed border-dorado/70 text-dorado" },
-  confirmada: { label: "Confirmada", tone: "bg-dorado text-negro" },
+  confirmada: { label: "Confirmada", tone: "bg-primary text-primary-foreground" },
   completada: { label: "Atendida", tone: "bg-muted text-arena" },
   cancelada: { label: "Cancelada", tone: "bg-muted text-arena" },
   no_show: { label: "No asististe", tone: "bg-muted text-arena" },

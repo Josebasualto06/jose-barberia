@@ -84,7 +84,7 @@ export default async function ClientsPage(props: PageProps<"/app/clientes">) {
                       {client.blocked_at && " · bloqueado"}
                     </p>
                   </div>
-                  {client.is_favorite && <StarIcon className="size-4 fill-primary text-primary" aria-label="Favorito" />}
+                  {client.is_favorite && <StarIcon className="size-4 fill-dorado text-dorado" aria-label="Favorito" />}
                 </Link>
               </li>
             ))}
