@@ -1,6 +1,6 @@
 # Contexto para IA — JB Barbería
 
-> Lee esto antes de tocar código. Estado al 2026-12-05. Si algo aquí contradice
+> Lee esto antes de tocar código. Estado al 2026-12-07. Si algo aquí contradice
 > al código o a `git log`, manda el código; actualiza este archivo.
 
 ## Qué es
@@ -30,10 +30,12 @@ Orden acordado con José (2026-11-26):
 5. **Fase 7b** al final: Excel y PDF mensual.
 
 La Fase 5b (privacidad) quedó **aprobada** el 2026-11-26. Las fases 8, 10 (código), 5c, 9 y 7b se
-implementaron el 2026-12-03 en ese orden (un commit por fase, sin push) y esperan la revisión de José.
-El 2026-12-05 se aplicó la identidad visual negro/dorado de JB.Barber (solo diseño; sin elegir barbero,
-cuentas de cliente, categorías de servicios ni dirección, que no existen en la app) y, a pedido de José, el
-modo día con botón sol/luna en todas las pantallas y "Casablanca" en el logo: espera revisión de José.
+implementaron el 2026-12-03 en ese orden (un commit por fase) y esperan la revisión de José.
+La identidad visual negro/dorado de JB.Barber (2026-12-05; solo diseño, sin elegir barbero, cuentas de
+cliente, categorías de servicios ni dirección, que no existen en la app), con modo día y "Casablanca" en el
+logo, quedó **aprobada** por José el 2026-12-07 y se subió a producción ese día.
+**Los pasos de José de la Fase 10 (claves y variables en Vercel, CRON_SECRET, Resend, Turnstile real, planes
+Pro, monitor) van al final** (José, 2026-12-07): quedan listados en el README y se activan cuando él lo pida.
 
 ## Estructura del repo
 
@@ -284,7 +286,10 @@ Desde `data-science/` (ver su README): `.venv/Scripts/python -m pytest` (25 test
 - Una fase a la vez. Al cerrar cada fase entregar: (a) resumen, (b) cómo probarlo,
   (c) 2-3 decisiones clave en ≤5 líneas, (d) qué podría salir mal. **Esperar confirmación** de José.
 - Commits pequeños y descriptivos en español, sin mezclar fases; terminar con la línea
-  `Co-Authored-By` que corresponda. No hacer push sin pedirlo.
+  `Co-Authored-By` que corresponda. No hacer push sin pedirlo: **push a `master` = deploy a producción**.
+- Autor de los commits: el correo de las cuentas de José (GitHub/Vercel), fijado en la config **local** del repo
+  desde el 2026-12-07. En Vercel Hobby con repo privado, un push cuyo último commit no se puede atribuir al
+  dueño queda *Blocked* (pasó el 2026-12-03 con el correo de la PUCV). No cambiar la config global.
 - Demostrar en vez de afirmar: tests, mutation testing manual, `curl` contra el servidor.
 
 ## Estado de las fases
