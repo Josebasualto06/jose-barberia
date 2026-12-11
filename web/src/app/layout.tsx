@@ -1,31 +1,34 @@
 import type { Metadata, Viewport } from "next";
-import { Big_Shoulders, Bodoni_Moda, Montserrat } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
 import { THEME_COLOR } from "@/lib/theme";
 import { getTheme } from "@/lib/theme-server";
 import { cn } from "@/lib/utils";
 
-// next/font las sirve desde nuestro dominio: el navegador del cliente no consulta a Google
-// (ni le entrega su IP), y no hace falta abrir la CSP a fonts.googleapis.com.
-const montserrat = Montserrat({
+// Fuentes guardadas en el repo (src/app/fonts: subset latino variable de Google Fonts, licencia OFL).
+// No se usa next/font/google: Turbopack falla al compilar cuando Google responde con links
+// /l/font?kit=…&… (vercel/next.js#99114), y un build que depende de la red rompe deploys al azar.
+// Se sirven desde nuestro dominio: el navegador del cliente no consulta a Google (ni le entrega su IP).
+const montserrat = localFont({
+  src: "./fonts/Montserrat-latin.woff2",
   variable: "--font-montserrat",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: "400 600",
 });
 
 // "Big Shoulders Display" hoy es "Big Shoulders" con eje de tamaño óptico: el corte Display es opsz 72.
-const bigShoulders = Big_Shoulders({
+const bigShoulders = localFont({
+  src: "./fonts/BigShoulders-latin.woff2",
   variable: "--font-big-shoulders",
-  subsets: ["latin"],
-  axes: ["opsz"],
+  weight: "100 900",
 });
 
 // Solo para el monograma "JB" y la portada.
-const bodoniModa = Bodoni_Moda({
+const bodoniModa = localFont({
+  src: "./fonts/BodoniModa-latin.woff2",
   variable: "--font-bodoni-moda",
-  subsets: ["latin"],
-  axes: ["opsz"],
+  weight: "400 900",
+  adjustFontFallback: "Times New Roman",
 });
 
 export const metadata: Metadata = {

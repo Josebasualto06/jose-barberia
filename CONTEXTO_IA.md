@@ -228,9 +228,12 @@ Desde `data-science/` (ver su README): `.venv/Scripts/python -m pytest` (25 test
   tinta. El relleno dorado de botones es `--primary` (`#c9a96a` en ambos modos, texto `primary-foreground`);
   **`text-primary` no se usa** (no se lee sobre papel): texto dorado = `text-dorado`. Sin hex sueltos en componentes.
   Utilidades Tailwind (`bg-carbon`, `text-arena`, …) y tokens de shadcn apuntan a esas variables. Utilidades `title-display` (Big Shoulders 800 mayúsculas) y `eyebrow`
-  (etiqueta dorada espaciada). Fuentes con `next/font` (sin pedir nada a Google desde el navegador):
-  Montserrat (texto), **Big Shoulders con `opsz` 72** (Google renombró "Big Shoulders Display"), Bodoni Moda
-  solo monograma y portada. Logos en `src/components/brand.tsx` (`Wordmark`, `Seal`; "EST. 06 — CASABLANCA"); en
+  (etiqueta dorada espaciada). Fuentes **guardadas en el repo** con `next/font/local` (`src/app/fonts/`: subset
+  latino variable bajado una vez de Google Fonts, con su licencia OFL): Montserrat (texto), **Big Shoulders con
+  `opsz` 72** (Google renombró "Big Shoulders Display"), Bodoni Moda solo monograma y portada. **No volver a
+  `next/font/google`**: Turbopack rompe el build cuando Google responde con links `/l/font?kit=…&…`
+  (vercel/next.js#99114, pasó el 2026-12-10), y eso tumbaría deploys de Vercel al azar. Para cambiar una fuente,
+  bajar el `.woff2` latino y verificar sus ejes (tabla `fvar`). Logos en `src/components/brand.tsx` (`Wordmark`, `Seal`; "EST. 06 — CASABLANCA"); en
   SVG la fuente y el color van por clase (`font-sans`, `fill-dorado`, `stroke-dorado`), nunca por nombre ni hex. Botón de marca: `size="cta"` (54 px);
   secundario dorado en pantallas públicas: `PUBLIC_OUTLINE`. Encabezados públicos: `PublicTitle`.
   `favicon.ico`, `icon.png` y `apple-icon.png` (en `src/app/`) se generaron renderizando Bodoni Moda con Chromium.
