@@ -293,9 +293,11 @@ test("recorrido completo del panel en el celular", async ({ page, browser }, tes
     await expect(visitor.getByText("Página no encontrada")).toBeVisible();
   });
 
-  await test.step("reserva pública: elegir día y hora sin sesión (servicio único ya elegido)", async () => {
+  await test.step("reserva pública: portada y, con un solo servicio, 'Reservar hora' lleva directo al día", async () => {
     await visitor.goto(bookingUrl);
     await expect(visitor.getByRole("heading", { name: "Barbería E2E" })).toBeVisible();
+    await visitor.getByRole("link", { name: "Reservar hora" }).click();
+    await expect(visitor.getByRole("heading", { name: /Reservar hora/ })).toBeVisible();
     await visitor.locator(`a[href*="fecha=${tuesday}"]`).click();
     await visitor.getByRole("link", { name: "10:00", exact: true }).click();
     await expect(visitor.getByRole("heading", { name: /Tus datos/ })).toBeVisible();
@@ -379,7 +381,9 @@ test("recorrido completo del panel en el celular", async ({ page, browser }, tes
     await visitor.getByRole("button", { name: "Cancelar mi hora" }).click();
     await visitor.getByRole("button", { name: "Sí, cancelar" }).click();
     await expect(visitor.getByText("Cancelada", { exact: true })).toBeVisible();
-    await visitor.goto(`${bookingUrl}?fecha=${tuesday}`);
+    await visitor.goto(bookingUrl);
+    await visitor.getByRole("link", { name: "Reservar hora" }).click();
+    await visitor.locator(`a[href*="fecha=${tuesday}"]`).click();
     await expect(visitor.getByRole("link", { name: "10:00", exact: true })).toBeVisible();
     await page.goto("/app");
     await expect(page.getByText(/^Por confirmar/)).toHaveCount(0);

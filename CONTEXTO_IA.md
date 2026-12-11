@@ -188,7 +188,9 @@ Desde `data-science/` (ver su README): `.venv/Scripts/python -m pytest` (25 test
   Turnstile: `TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET_KEY` (sin `NEXT_PUBLIC_`: el server pasa la site key
   como prop). Vacías en dev = claves de prueba de Cloudflare; vacías en producción = reserva desactivada.
   `/cita/[token]`: el token es la credencial (noindex, `no-referrer`); cancela en la BD respetando
-  `cancellation_notice_hours`.
+  `cancellation_notice_hours`. La **portada** (sello, ciudad, servicios, ubicación y WhatsApp) se muestra siempre;
+  el servicio se elige solo con `?servicio=` (sin autoselección): con un solo servicio, "Reservar hora" lleva
+  directo a elegir el día. Todo link que abra un día concreto debe llevar `servicio` y `fecha`.
 - Citas: el precio se congela al crear (trigger). Para ingresos/contadores usar solo estados activos
   (`pendiente/confirmada/completada`); canceladas y `no_show` no suman. Mismo criterio en todas las pantallas.
 - Formularios con estado: envolver en `<FormFieldset>` (`src/components/form-fieldset.tsx`), que deshabilita

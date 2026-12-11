@@ -39,7 +39,7 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
   const name = displayName(barber);
   const tz = barber.timezone;
   const services = await loadBookableServices(barber.id);
-  const service = services.find((item) => item.id === one(query.servicio)) ?? (services.length === 1 ? services[0] : undefined);
+  const service = services.find((item) => item.id === one(query.servicio));
 
   const today = utcToZonedParts(new Date(), tz).date;
   const dates = bookingWindow(today, barber.max_advance_days, one(query.desde), DAYS_PER_PAGE);
@@ -70,8 +70,10 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
   const instagram = barber.instagram ? `https://instagram.com/${barber.instagram}` : null;
   const privacyHref = `${home}/privacidad`;
 
-  // Portada (web): sello, servicios y contacto. Al elegir un servicio (o si hay uno solo) se pasa al flujo de reserva.
+  // Portada: sello, ciudad, servicios y contacto; siempre se muestra, aunque haya un solo servicio. Con uno solo,
+  // "Reservar hora" lleva directo a elegir el día (sin pasar por la lista).
   if (!service) {
+    const reserveHref = services.length === 1 ? href({ servicio: services[0]!.id, desde: undefined }) : "#servicios";
     return (
       <PublicShell
         wide
@@ -87,9 +89,9 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
                 Ubicación
               </a>
             )}
-            <a href="#servicios" className={buttonVariants({ className: "h-12 px-8 text-[15px] font-semibold" })}>
+            <Link href={reserveHref} className={buttonVariants({ className: "h-12 px-8 text-[15px] font-semibold" })}>
               Reservar
-            </a>
+            </Link>
           </nav>
         }
       >
@@ -119,9 +121,9 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
               </p>
             )}
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-              <a href="#servicios" className={buttonVariants({ size: "cta" })}>
+              <Link href={reserveHref} className={buttonVariants({ size: "cta" })}>
                 Reservar hora
-              </a>
+              </Link>
               {contact ? (
                 <a href={contact} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline", size: "cta" }), PUBLIC_OUTLINE)}>
                   <MessageCircleIcon strokeWidth={1.7} /> Escribir por WhatsApp
@@ -209,15 +211,13 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
         eyebrow={name}
         title="Reservar hora"
         back={
-          services.length > 1 ? (
-            <Link
-              href={`${home}#servicios`}
-              aria-label="Volver a los servicios"
-              className="-ml-3 flex size-11 shrink-0 items-center justify-center rounded-full text-marfil hover:text-dorado"
-            >
-              <ChevronLeftIcon className="size-7" strokeWidth={1.7} />
-            </Link>
-          ) : undefined
+          <Link
+            href={services.length > 1 ? `${home}#servicios` : home}
+            aria-label={services.length > 1 ? "Volver a los servicios" : "Volver al inicio"}
+            className="-ml-3 flex size-11 shrink-0 items-center justify-center rounded-full text-marfil hover:text-dorado"
+          >
+            <ChevronLeftIcon className="size-7" strokeWidth={1.7} />
+          </Link>
         }
       >
         {service.name} · {formatCLP(service.price)} · {service.duration_minutes} min
